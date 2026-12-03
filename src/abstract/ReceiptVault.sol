@@ -12,7 +12,7 @@ import {IReceiptManagerV2} from "../interface/IReceiptManagerV2.sol";
 import {
     LibFixedPointDecimalArithmeticOpenZeppelin,
     Math
-} from "rain-math-fixedpoint-0.2.5/src/lib/LibFixedPointDecimalArithmeticOpenZeppelin.sol";
+} from "rain-math-fixedpoint-0.2.6/src/lib/LibFixedPointDecimalArithmeticOpenZeppelin.sol";
 // Export ICLONEABLE_V2_SUCCESS for concrete implementations.
 // forge-lint: disable-next-line(unused-import)
 import {ICloneableV2, ICLONEABLE_V2_SUCCESS} from "rain-factory-0.2.24/src/interface/ICloneableV2.sol";

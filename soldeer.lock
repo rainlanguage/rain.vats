@@ -49,10 +49,10 @@ integrity = "74c19d463c3ca98bbf826e1f2bb3309f70d2a20154af5aeb4ce582a3eb9473f3"
 
 [[dependencies]]
 name = "rain-math-fixedpoint"
-version = "0.2.5"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-math-fixedpoint/0_2_5_17-11-2026_20:18:29_rain.math.zip"
-checksum = "5059e3c16aca2d823d8b8e368d576b0a59e27ee0386e15eb2ed120eea081fd0c"
-integrity = "016defab39e45c901a8c6d89649c5118602edfe14de5297d9ca6718ae513c816"
+version = "0.2.6"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-math-fixedpoint/0_2_6_03-12-2026_14:45:16_rain.math.zip"
+checksum = "60d05491d3bd348b82ec2174153808b5eb12a461411c63f845e4d406a01568e8"
+integrity = "43b05ee9fee7b470e010438296b42a9dd070872660a7c926e38512fd1a03b576"
 
 [[dependencies]]
 name = "rain-math-float"
