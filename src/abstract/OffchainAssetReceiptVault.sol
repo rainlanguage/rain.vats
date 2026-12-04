@@ -14,8 +14,17 @@ import {OwnerFreezable} from "./OwnerFreezable.sol";
 import {
     IOffchainAssetReceiptVaultV1,
     OffchainAssetReceiptVaultConfigV3,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
+    OffchainAssetReceiptVaultConfigV4,
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
 } from "../interface/IOffchainAssetReceiptVaultV1.sol";
+import {IUnderlyingAssetV1} from "../interface/IUnderlyingAssetV1.sol";
+import {LibUnderlyingAsset} from "../lib/LibUnderlyingAsset.sol";
+import {
+    MalformedUnderlyingTicker,
+    MalformedUnderlyingName,
+    MalformedUnderlyingIsin
+} from "../error/ErrUnderlyingAsset.sol";
 import {ICloneableV2} from "rain-factory-0.2.24/src/interface/ICloneableV2.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.24/src/interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "rain-factory-0.2.24/src/lib/LibICloneableFactoryV7.sol";
@@ -47,11 +56,11 @@ error IncompatibleAuthorizer();
 error ZeroReceiptBeacon();
 
 /// Thrown when `initialize` data is not the canonical ABI encoding of the
-/// version tag and `OffchainAssetReceiptVaultConfigV3`.
+/// version tag and its config.
 error NonCanonicalConfig();
 
 /// Thrown when `initialize` data does not lead with
-/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG`.
+/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG` or `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG`.
 /// @param version The leading word, or zero for data shorter than a word.
 error UnknownConfigVersion(bytes32 version);
 
@@ -308,6 +317,7 @@ abstract contract OffchainAssetReceiptVault is
     ICertifiableV1,
     IAuthorizeV1,
     IOffchainAssetReceiptVaultV1,
+    IUnderlyingAssetV1,
     ReceiptVault,
     OwnerFreezable
 {
@@ -390,22 +400,38 @@ abstract contract OffchainAssetReceiptVault is
     /// vault beacon is part of the vault's address, so only the pinned beacon
     /// matters.
     ///
-    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config)`.
+    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config)` or
+    /// `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
     /// @inheritdoc ICloneableV2
     function initialize(bytes memory data) public virtual override initializer returns (bytes32) {
         if (data.length < 0x20) {
             revert UnknownConfigVersion(bytes32(0));
         }
         bytes32 version = abi.decode(data, (bytes32));
-        if (version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
+        OffchainAssetReceiptVaultConfigV3 memory config;
+        OffchainAssetReceiptVaultConfigV4 memory configV4;
+        bytes memory canonical;
+        if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
+            (, config) = abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
+            canonical = abi.encode(version, config);
+        } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
+            (, configV4) = abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
+            canonical = abi.encode(version, configV4);
+            config = OffchainAssetReceiptVaultConfigV3({
+                name: configV4.name,
+                symbol: configV4.symbol,
+                authority: configV4.authority,
+                rbacName: configV4.rbacName,
+                receiptBeaconName: configV4.receiptBeaconName,
+                metadata: configV4.metadata
+            });
+        } else {
             revert UnknownConfigVersion(version);
         }
-        (, OffchainAssetReceiptVaultConfigV3 memory config) =
-            abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
         // `abi.decode` ignores trailing bytes and accepts non-canonical
         // offsets, and the factory hashes the raw `data` into the address, so
         // without this one config has many addresses.
-        if (keccak256(abi.encode(version, config)) != keccak256(data)) {
+        if (keccak256(canonical) != keccak256(data)) {
             revert NonCanonicalConfig();
         }
 
@@ -467,7 +493,71 @@ abstract contract OffchainAssetReceiptVault is
 
         emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, selectedAuthorizer);
 
+        if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
+            _setUnderlying(configV4.underlyingTicker, configV4.underlyingName, configV4.underlyingIsin);
+        }
+
         return ICLONEABLE_V2_SUCCESS;
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function underlyingTicker() external view override returns (string memory) {
+        return LibUnderlyingAsset.getStorage().ticker;
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function underlyingName() external view override returns (string memory) {
+        return LibUnderlyingAsset.getStorage().name;
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function underlyingIsin() external view override returns (string memory) {
+        return LibUnderlyingAsset.getStorage().isin;
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function underlyingTimestamp() external view override returns (uint256) {
+        return LibUnderlyingAsset.getStorage().timestamp;
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function setUnderlying(string calldata newTicker, string calldata newName, string calldata newIsin)
+        external
+        override
+        onlyOwner
+    {
+        _setUnderlying(newTicker, newName, newIsin);
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function setUnderlyingTicker(string calldata newTicker) external override onlyOwner {
+        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
+        _setUnderlying(newTicker, s.name, s.isin);
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function setUnderlyingName(string calldata newName) external override onlyOwner {
+        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
+        _setUnderlying(s.ticker, newName, s.isin);
+    }
+
+    /// @inheritdoc IUnderlyingAssetV1
+    function setUnderlyingIsin(string calldata newIsin) external override onlyOwner {
+        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
+        _setUnderlying(s.ticker, s.name, newIsin);
+    }
+
+    function _setUnderlying(string memory newTicker, string memory newName, string memory newIsin) internal {
+        if (!LibUnderlyingAsset.tickerWellFormed(bytes(newTicker))) revert MalformedUnderlyingTicker(newTicker);
+        if (!LibUnderlyingAsset.nameWellFormed(bytes(newName))) revert MalformedUnderlyingName(newName);
+        if (!LibUnderlyingAsset.isinWellFormed(bytes(newIsin))) revert MalformedUnderlyingIsin(newIsin);
+
+        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
+        emit UnderlyingSet(_msgSender(), s.ticker, s.name, s.isin, newTicker, newName, newIsin);
+        s.ticker = newTicker;
+        s.name = newName;
+        s.isin = newIsin;
+        s.timestamp = block.timestamp;
     }
 
     /// This vault's receipt from the pinned factory, deployed or, if anyone
