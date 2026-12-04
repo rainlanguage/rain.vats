@@ -404,11 +404,7 @@ abstract contract OffchainAssetReceiptVault is
     /// `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
     /// @inheritdoc ICloneableV2
     function initialize(bytes memory data) public virtual override initializer returns (bytes32) {
-        (
-            bytes32 version,
-            OffchainAssetReceiptVaultConfigV3 memory config,
-            OffchainAssetReceiptVaultConfigV4 memory configV4
-        ) = decodeInitializeConfig(data);
+        (bytes32 version, OffchainAssetReceiptVaultConfigV4 memory config) = decodeInitializeConfig(data);
 
         // When the binding was written does not matter here.
         //slither-disable-next-line unused-return
@@ -450,7 +446,7 @@ abstract contract OffchainAssetReceiptVault is
             revert ReceiptMetadataReverts(newReceipt);
         }
 
-        emitInitialized(version, config, configV4, rbac.owner, rbac.authorizer);
+        emitInitialized(version, config, rbac.owner, rbac.authorizer);
 
         return ICLONEABLE_V2_SUCCESS;
     }
@@ -458,42 +454,50 @@ abstract contract OffchainAssetReceiptVault is
     function decodeInitializeConfig(bytes memory data)
         private
         pure
-        returns (bytes32, OffchainAssetReceiptVaultConfigV3 memory, OffchainAssetReceiptVaultConfigV4 memory)
+        returns (bytes32, OffchainAssetReceiptVaultConfigV4 memory)
     {
         if (data.length < 0x20) {
             revert UnknownConfigVersion(bytes32(0));
         }
         bytes32 version = abi.decode(data, (bytes32));
-        OffchainAssetReceiptVaultConfigV3 memory config;
-        OffchainAssetReceiptVaultConfigV4 memory configV4;
-        bytes memory canonical;
         if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
-            (, config) = abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
-            canonical = abi.encode(version, config);
+            (, OffchainAssetReceiptVaultConfigV3 memory configV3) =
+                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
+            checkCanonical(abi.encode(version, configV3), data);
+            return (
+                version,
+                OffchainAssetReceiptVaultConfigV4({
+                    name: configV3.name,
+                    symbol: configV3.symbol,
+                    authority: configV3.authority,
+                    rbacName: configV3.rbacName,
+                    receiptBeaconName: configV3.receiptBeaconName,
+                    metadata: configV3.metadata,
+                    underlyingTicker: "",
+                    underlyingName: "",
+                    underlyingIsin: ""
+                })
+            );
         } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
-            (, configV4) = abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
-            canonical = abi.encode(version, configV4);
-            config = OffchainAssetReceiptVaultConfigV3({
-                name: configV4.name,
-                symbol: configV4.symbol,
-                authority: configV4.authority,
-                rbacName: configV4.rbacName,
-                receiptBeaconName: configV4.receiptBeaconName,
-                metadata: configV4.metadata
-            });
+            (, OffchainAssetReceiptVaultConfigV4 memory configV4) =
+                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
+            checkCanonical(abi.encode(version, configV4), data);
+            return (version, configV4);
         } else {
             revert UnknownConfigVersion(version);
         }
-        // `abi.decode` ignores trailing bytes and accepts non-canonical
-        // offsets, and the factory hashes the raw `data` into the address, so
-        // without this one config has many addresses.
+    }
+
+    /// `abi.decode` ignores trailing bytes and accepts non-canonical offsets,
+    /// and the factory hashes the raw `data` into the address, so without this
+    /// one config has many addresses.
+    function checkCanonical(bytes memory canonical, bytes memory data) private pure {
         if (keccak256(canonical) != keccak256(data)) {
             revert NonCanonicalConfig();
         }
-        return (version, config, configV4);
     }
 
-    function checkReceiptBeacon(OffchainAssetReceiptVaultConfigV3 memory config) private view {
+    function checkReceiptBeacon(OffchainAssetReceiptVaultConfigV4 memory config) private view {
         address receiptBeacon = LibICloneableFactoryV7.resolveBeacon(
             LibConfigRegistryDeploy.CONFIG_REGISTRY_DEPLOYED_ADDRESS, config.authority, config.receiptBeaconName
         );
@@ -513,16 +517,27 @@ abstract contract OffchainAssetReceiptVault is
 
     function emitInitialized(
         bytes32 version,
-        OffchainAssetReceiptVaultConfigV3 memory config,
-        OffchainAssetReceiptVaultConfigV4 memory configV4,
+        OffchainAssetReceiptVaultConfigV4 memory config,
         address initialAdmin,
         IAuthorizeV1 selectedAuthorizer
     ) private {
         if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
-            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), configV4, initialAdmin, selectedAuthorizer);
-            _setUnderlying(configV4.underlyingTicker, configV4.underlyingName, configV4.underlyingIsin);
+            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, initialAdmin, selectedAuthorizer);
+            _setUnderlying(config.underlyingTicker, config.underlyingName, config.underlyingIsin);
         } else {
-            emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, initialAdmin, selectedAuthorizer);
+            emit OffchainAssetReceiptVaultInitializedV3(
+                _msgSender(),
+                OffchainAssetReceiptVaultConfigV3({
+                    name: config.name,
+                    symbol: config.symbol,
+                    authority: config.authority,
+                    rbacName: config.rbacName,
+                    receiptBeaconName: config.receiptBeaconName,
+                    metadata: config.metadata
+                }),
+                initialAdmin,
+                selectedAuthorizer
+            );
         }
     }
 
