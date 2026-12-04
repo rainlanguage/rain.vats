@@ -404,6 +404,62 @@ abstract contract OffchainAssetReceiptVault is
     /// `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
     /// @inheritdoc ICloneableV2
     function initialize(bytes memory data) public virtual override initializer returns (bytes32) {
+        (
+            bytes32 version,
+            OffchainAssetReceiptVaultConfigV3 memory config,
+            OffchainAssetReceiptVaultConfigV4 memory configV4
+        ) = decodeInitializeConfig(data);
+
+        // When the binding was written does not matter here.
+        //slither-disable-next-line unused-return
+        (bytes memory rbacValue,) = LibConfigRegistry.resolve(
+            config.authority, config.rbacName, OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE_HASH
+        );
+        OffchainAssetReceiptVaultRbacV1 memory rbac =
+            LibOffchainAssetReceiptVaultRbac.decodeCanonical(config.authority, config.rbacName, rbacValue);
+        checkReceiptBeacon(config);
+
+        // The receipt is a registry beacon proxy from the pinned factory, which
+        // initializes it with this vault as manager and checks the answer. Its
+        // address commits to this vault's and to the binding, not the beacon,
+        // so it is the same on every chain.
+        if (
+            LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_ADDRESS.codehash
+                != LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_CODEHASH
+        ) {
+            revert UnexpectedCloneFactoryCodeHash(LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_ADDRESS.codehash);
+        }
+        address newReceipt = receiptFor(config.authority, config.receiptBeaconName);
+
+        _initialize(
+            OffchainAssetReceiptVaultConfigV2({
+                initialAdmin: rbac.owner,
+                receiptVaultConfig: ReceiptVaultConfigV2({
+                    asset: address(0), name: config.name, symbol: config.symbol, receipt: newReceipt
+                })
+            })
+        );
+        _setAuthorizer(rbac.authorizer);
+
+        // `uri` reads this vault's share symbol and decimals, so it runs after
+        // `_initialize`.
+        // Only whether `uri` reverts matters, not what it returns.
+        //slither-disable-next-line unused-return
+        try IERC1155MetadataURI(newReceipt).uri(0) returns (string memory) {}
+        catch {
+            revert ReceiptMetadataReverts(newReceipt);
+        }
+
+        emitInitialized(version, config, configV4, rbac.owner, rbac.authorizer);
+
+        return ICLONEABLE_V2_SUCCESS;
+    }
+
+    function decodeInitializeConfig(bytes memory data)
+        private
+        pure
+        returns (bytes32, OffchainAssetReceiptVaultConfigV3 memory, OffchainAssetReceiptVaultConfigV4 memory)
+    {
         if (data.length < 0x20) {
             revert UnknownConfigVersion(bytes32(0));
         }
@@ -434,14 +490,10 @@ abstract contract OffchainAssetReceiptVault is
         if (keccak256(canonical) != keccak256(data)) {
             revert NonCanonicalConfig();
         }
+        return (version, config, configV4);
+    }
 
-        // When the binding was written does not matter here.
-        //slither-disable-next-line unused-return
-        (bytes memory rbacValue,) = LibConfigRegistry.resolve(
-            config.authority, config.rbacName, OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE_HASH
-        );
-        OffchainAssetReceiptVaultRbacV1 memory rbac =
-            LibOffchainAssetReceiptVaultRbac.decodeCanonical(config.authority, config.rbacName, rbacValue);
+    function checkReceiptBeacon(OffchainAssetReceiptVaultConfigV3 memory config) private view {
         address receiptBeacon = LibICloneableFactoryV7.resolveBeacon(
             LibConfigRegistryDeploy.CONFIG_REGISTRY_DEPLOYED_ADDRESS, config.authority, config.receiptBeaconName
         );
@@ -457,48 +509,21 @@ abstract contract OffchainAssetReceiptVault is
         if (vaultBeaconOwner != receiptBeaconOwner) {
             revert ReceiptBeaconOwnerMismatch(vaultBeaconOwner, receiptBeaconOwner);
         }
+    }
 
-        IAuthorizeV1 selectedAuthorizer = rbac.authorizer;
-
-        // The receipt is a registry beacon proxy from the pinned factory, which
-        // initializes it with this vault as manager and checks the answer. Its
-        // address commits to this vault's and to the binding, not the beacon,
-        // so it is the same on every chain.
-        if (
-            LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_ADDRESS.codehash
-                != LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_CODEHASH
-        ) {
-            revert UnexpectedCloneFactoryCodeHash(LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_ADDRESS.codehash);
-        }
-        address newReceipt = receiptFor(config.authority, config.receiptBeaconName);
-
-        _initialize(
-            OffchainAssetReceiptVaultConfigV2({
-                initialAdmin: rbac.owner,
-                receiptVaultConfig: ReceiptVaultConfigV2({
-                    asset: address(0), name: config.name, symbol: config.symbol, receipt: newReceipt
-                })
-            })
-        );
-        _setAuthorizer(selectedAuthorizer);
-
-        // `uri` reads this vault's share symbol and decimals, so it runs after
-        // `_initialize`.
-        // Only whether `uri` reverts matters, not what it returns.
-        //slither-disable-next-line unused-return
-        try IERC1155MetadataURI(newReceipt).uri(0) returns (string memory) {}
-        catch {
-            revert ReceiptMetadataReverts(newReceipt);
-        }
-
+    function emitInitialized(
+        bytes32 version,
+        OffchainAssetReceiptVaultConfigV3 memory config,
+        OffchainAssetReceiptVaultConfigV4 memory configV4,
+        address initialAdmin,
+        IAuthorizeV1 selectedAuthorizer
+    ) private {
         if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
-            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), configV4, rbac.owner, selectedAuthorizer);
+            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), configV4, initialAdmin, selectedAuthorizer);
             _setUnderlying(configV4.underlyingTicker, configV4.underlyingName, configV4.underlyingIsin);
         } else {
-            emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, selectedAuthorizer);
+            emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, initialAdmin, selectedAuthorizer);
         }
-
-        return ICLONEABLE_V2_SUCCESS;
     }
 
     /// @inheritdoc IUnderlyingAssetV1
@@ -635,7 +660,8 @@ abstract contract OffchainAssetReceiptVault is
 
     /// @inheritdoc IERC165
     function supportsInterface(bytes4 interfaceId) public view virtual override returns (bool) {
-        return interfaceId == type(IAuthorizeV1).interfaceId || super.supportsInterface(interfaceId);
+        return interfaceId == type(IAuthorizeV1).interfaceId || interfaceId == type(IUnderlyingAssetV1).interfaceId
+            || super.supportsInterface(interfaceId);
     }
 
     /// @inheritdoc IAuthorizableV1
