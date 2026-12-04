@@ -491,10 +491,11 @@ abstract contract OffchainAssetReceiptVault is
             revert ReceiptMetadataReverts(newReceipt);
         }
 
-        emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, selectedAuthorizer);
-
         if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
+            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), configV4, rbac.owner, selectedAuthorizer);
             _setUnderlying(configV4.underlyingTicker, configV4.underlyingName, configV4.underlyingIsin);
+        } else {
+            emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, selectedAuthorizer);
         }
 
         return ICLONEABLE_V2_SUCCESS;

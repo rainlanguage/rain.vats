@@ -44,6 +44,15 @@ interface IOffchainAssetReceiptVaultV1 {
     event OffchainAssetReceiptVaultInitializedV3(
         address sender, OffchainAssetReceiptVaultConfigV3 config, address owner, IAuthorizeV1 authorizer
     );
+
+    /// As per `OffchainAssetReceiptVaultInitializedV3`, for V4 config.
+    /// @param sender The msg sender initializing the contract.
+    /// @param config The config it was initialized with.
+    /// @param owner The owner the binding resolved to.
+    /// @param authorizer The authorizer the config selected from the binding.
+    event OffchainAssetReceiptVaultInitializedV4(
+        address sender, OffchainAssetReceiptVaultConfigV4 config, address owner, IAuthorizeV1 authorizer
+    );
 }
 
 /// @dev The version tag for `OffchainAssetReceiptVaultConfigV4` data.
