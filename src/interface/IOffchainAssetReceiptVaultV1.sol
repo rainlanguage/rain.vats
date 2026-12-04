@@ -45,3 +45,29 @@ interface IOffchainAssetReceiptVaultV1 {
         address sender, OffchainAssetReceiptVaultConfigV3 config, address owner, IAuthorizeV1 authorizer
     );
 }
+
+/// @dev The version tag for `OffchainAssetReceiptVaultConfigV4` data.
+bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG = keccak256("OffchainAssetReceiptVaultConfigV4");
+
+/// `OffchainAssetReceiptVaultConfigV3` plus the underlying asset, which
+/// `initialize` validates and stores.
+/// @param name As per ERC20.
+/// @param symbol As per ERC20.
+/// @param authority As per `OffchainAssetReceiptVaultConfigV3`.
+/// @param rbacName As per `OffchainAssetReceiptVaultConfigV3`.
+/// @param receiptBeaconName As per `OffchainAssetReceiptVaultConfigV3`.
+/// @param metadata As per `OffchainAssetReceiptVaultConfigV3`.
+/// @param underlyingTicker The underlying ticker.
+/// @param underlyingName The underlying asset's name.
+/// @param underlyingIsin The underlying asset's ISIN.
+struct OffchainAssetReceiptVaultConfigV4 {
+    string name;
+    string symbol;
+    address authority;
+    bytes32 rbacName;
+    bytes32 receiptBeaconName;
+    bytes metadata;
+    string underlyingTicker;
+    string underlyingName;
+    string underlyingIsin;
+}
