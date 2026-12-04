@@ -24,7 +24,10 @@ import {
     OffchainAssetReceiptVault,
     OffchainAssetReceiptVaultConfigV2
 } from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
-import {OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+import {
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
+} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {ReceiptVaultConfigV2} from "../../../../src/abstract/ReceiptVault.sol";
 import {BeaconProxy} from "@openzeppelin-contracts-5.7.0/proxy/beacon/BeaconProxy.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
@@ -272,11 +275,14 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
         iFactory.beaconProxyDeterministicOpenSalt(address(iVaultBeacon), data, 0);
     }
 
-    /// Data leading with any word but the V1 tag reverts before it is decoded,
+    /// Data leading with any word but the V3 or V4 tag reverts before it is decoded,
     /// naming that word: data written for another config version is never
     /// read as V1.
     function testInitializeUnknownConfigVersion(bytes32 version) external {
-        vm.assume(version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG);
+        vm.assume(
+            version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG
+                && version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
+        );
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
         vm.expectRevert(abi.encodeWithSelector(UnknownConfigVersion.selector, version));
         iFactory.beaconProxyDeterministicOpenSalt(address(iVaultBeacon), abi.encode(version, config()), 0);
