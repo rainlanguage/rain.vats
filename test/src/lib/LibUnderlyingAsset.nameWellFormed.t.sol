@@ -35,10 +35,11 @@ contract LibUnderlyingAssetNameWellFormedTest is Test {
     }
 
     function testNameEveryByte() external pure {
-        for (uint256 b = 0; b < 256; b++) {
+        for (uint8 b = 0;; b++) {
             bytes memory name = new bytes(1);
-            name[0] = bytes1(uint8(b));
-            assertEq(LibUnderlyingAsset.nameWellFormed(name), !refused(bytes1(uint8(b))));
+            name[0] = bytes1(b);
+            assertEq(LibUnderlyingAsset.nameWellFormed(name), !refused(bytes1(b)));
+            if (b == 0xFF) break;
         }
     }
 
@@ -56,7 +57,7 @@ contract LibUnderlyingAssetNameWellFormedTest is Test {
             if (refused(name[i])) name[i] = "a";
         }
         assertTrue(LibUnderlyingAsset.nameWellFormed(name));
-        bytes1[4] memory refusedBytes = [bytes1(0x00), bytes1(0x7F), bytes1("\""), bytes1("\\")];
+        bytes1[4] memory refusedBytes = [bytes1(0x00), bytes1(0x7F), bytes1(0x22), bytes1(0x5C)];
         name[bound(index, 0, name.length - 1)] = refusedBytes[which % 4];
         assertFalse(LibUnderlyingAsset.nameWellFormed(name));
     }
