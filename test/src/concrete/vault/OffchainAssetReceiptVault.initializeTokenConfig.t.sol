@@ -8,8 +8,7 @@ import {OffchainAssetReceiptVaultRegistryTest} from "../../../abstract/OffchainA
 import {OffchainAssetReceiptVault} from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
 import {
     IOffchainAssetReceiptVaultV1,
-    OffchainAssetReceiptVaultConfigV4,
-    AssetIdKind
+    OffchainAssetReceiptVaultConfigV4
 } from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {OffchainAssetReceiptVaultRbacV1} from "../../../../src/lib/LibOffchainAssetReceiptVaultRbac.sol";
 import {TOKEN_CONFIG_STORAGE_LOCATION} from "../../../../src/lib/LibTokenConfig.sol";
@@ -31,17 +30,14 @@ contract OffchainAssetReceiptVaultInitializeTokenConfigTest is OffchainAssetRece
         return encodeConfigV4(configV4());
     }
 
-    /// The kind byte is dirtied first, since ISIN is the zero value.
-    function testInitializeStoresAndEmitsTheIsinKind() external {
+    function testInitializeStoresAndEmitsTheAssetIdKind() external {
         OffchainAssetReceiptVault vault = _uninitializedVault();
-        bytes32 kindSlot = TOKEN_CONFIG_STORAGE_LOCATION;
-        vm.store(address(vault), kindSlot, bytes32(uint256(0xff)));
 
         vm.recordLogs();
         vault.initialize(_data());
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
-        assertEq(uint8(uint256(vm.load(address(vault), kindSlot))), uint8(AssetIdKind.ISIN), "stored kind");
+        assertEq(vm.load(address(vault), TOKEN_CONFIG_STORAGE_LOCATION), ISIN_KIND, "stored kind");
         uint256 count = 0;
         for (uint256 i = 0; i < logs.length; i++) {
             if (
@@ -50,35 +46,26 @@ contract OffchainAssetReceiptVaultInitializeTokenConfigTest is OffchainAssetRece
             ) {
                 (, OffchainAssetReceiptVaultConfigV4 memory config,,) =
                     abi.decode(logs[i].data, (address, OffchainAssetReceiptVaultConfigV4, address, address));
-                assertEq(uint8(config.assetId.kind), uint8(AssetIdKind.ISIN), "emitted kind");
+                assertEq(config.assetId.kind, ISIN_KIND, "emitted kind");
                 count++;
             }
         }
         assertEq(count, 1, "one OffchainAssetReceiptVaultInitializedV4");
     }
 
-    /// The same vault then accepts the ISIN data, so the kind word alone is
-    /// refused.
-    function testFuzzInitializeRefusesANonIsinKindWord(uint256 kind) external {
-        kind = bound(kind, uint256(AssetIdKind.ISIN) + 1, type(uint256).max);
+    function testFuzzInitializeStoresTheRegionAtTheTokenConfigSlot(bytes32 region) external {
+        OffchainAssetReceiptVaultConfigV4 memory config = configV4();
+        config.region = region;
         OffchainAssetReceiptVault vault = _uninitializedVault();
-        bytes memory data = _data();
-        // Tag, config offset, then the config head of nine words; the
-        // assetId offset is the seventh and its tuple's first word is the kind.
-        uint256 isinWord;
-        assembly ("memory-safe") {
-            let configHead := add(data, 0x60)
-            let kindPointer := add(configHead, mload(add(configHead, 0xc0)))
-            isinWord := mload(kindPointer)
-            mstore(kindPointer, kind)
-        }
-        assertEq(isinWord, uint256(AssetIdKind.ISIN), "kind word");
+        vault.initialize(encodeConfigV4(config));
+        assertEq(vm.load(address(vault), bytes32(uint256(TOKEN_CONFIG_STORAGE_LOCATION) + 4)), region, "stored region");
+    }
 
-        // abi.decode's enum check reverts without data.
-        vm.expectRevert(bytes(""));
-        vault.initialize(data);
-
-        vault.initialize(_data());
+    function testInitializeV3LeavesKindAndRegionZero() external {
+        OffchainAssetReceiptVault vault = _uninitializedVault();
+        vault.initialize(encodeConfig(config()));
+        assertEq(vm.load(address(vault), TOKEN_CONFIG_STORAGE_LOCATION), bytes32(0), "kind");
+        assertEq(vm.load(address(vault), bytes32(uint256(TOKEN_CONFIG_STORAGE_LOCATION) + 4)), bytes32(0), "region");
     }
 
     /// Authority, RBAC name, receipt-beacon name and metadata are emitted
@@ -152,6 +139,7 @@ contract OffchainAssetReceiptVaultInitializeTokenConfigTest is OffchainAssetRece
         assertEq(_loadString(address(vault), location + 1), config.assetId.id, "stored assetId");
         assertEq(_loadString(address(vault), location + 2), config.listingTicker, "stored listingTicker");
         assertEq(_loadString(address(vault), location + 3), config.listingName, "stored listingName");
+        assertEq(vm.load(address(vault), bytes32(location + 4)), config.region, "stored region");
         uint256 count = 0;
         for (uint256 i = 0; i < logs.length; i++) {
             if (

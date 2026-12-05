@@ -17,8 +17,7 @@ import {
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
     OffchainAssetReceiptVaultConfigV4,
-    AssetId,
-    AssetIdKind
+    AssetId
 } from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {
     OffchainAssetReceiptVaultRbacV1,
@@ -49,6 +48,8 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
     address internal constant OWNER = address(uint160(uint256(keccak256("owner"))));
     bytes32 internal constant VAULT_BEACON_NAME = "st0x.vault-beacon.v1";
     bytes32 internal constant RECEIPT_BEACON_NAME = "st0x.receipt-beacon.v1";
+    bytes32 internal constant ISIN_KIND = keccak256("ISIN");
+    bytes32 internal constant US_REGION = keccak256("US");
     uint256 internal sAuthorizerCount;
 
     TestOffchainAssetReceipt internal immutable iReceiptImplementation;
@@ -161,9 +162,10 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
             rbacName: v3.rbacName,
             receiptBeaconName: v3.receiptBeaconName,
             metadata: v3.metadata,
-            assetId: AssetId({kind: AssetIdKind.ISIN, id: "US88160R1014"}),
+            assetId: AssetId({kind: ISIN_KIND, id: "US88160R1014"}),
             listingTicker: "TSLA",
-            listingName: "Tesla, Inc."
+            listingName: "Tesla, Inc.",
+            region: US_REGION
         });
     }
 
