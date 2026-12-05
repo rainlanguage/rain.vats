@@ -5,10 +5,8 @@ pragma solidity =0.8.25;
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {OffchainAssetReceiptVaultRegistryTest} from "../../../abstract/OffchainAssetReceiptVaultRegistryTest.sol";
-import {
-    OffchainAssetReceiptVault,
-    OffchainAssetReceiptVaultConfigV3
-} from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
+import {OffchainAssetReceiptVault} from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
+import {OffchainAssetReceiptVaultConfigV4} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {OffchainAssetReceiptVaultRbacV1} from "../../../../src/lib/LibOffchainAssetReceiptVaultRbac.sol";
 import {IAuthorizeV1} from "../../../../src/interface/IAuthorizeV1.sol";
 import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "rain-factory-0.2.25/src/generated/RegistryBeaconProxy.sol";
@@ -27,7 +25,7 @@ struct ChainDeployment {
 contract OffchainAssetReceiptVaultRegistryDeterministicTest is OffchainAssetReceiptVaultRegistryTest {
     /// The vault address from first principles: CREATE2 over the registry
     /// beacon proxy's creation code and arguments, behind the V6 domain.
-    function expectedAddress(OffchainAssetReceiptVaultConfigV3 memory vaultConfig, bytes32 salt)
+    function expectedAddress(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
         internal
         view
         returns (address)
@@ -102,7 +100,7 @@ contract OffchainAssetReceiptVaultRegistryDeterministicTest is OffchainAssetRece
 
     /// Every config field moves the address.
     function testEveryConfigFieldMovesAddress() external view {
-        OffchainAssetReceiptVaultConfigV3 memory base = config();
+        OffchainAssetReceiptVaultConfigV4 memory base = config();
         address baseAddress = expectedAddress(base, 0);
         assertEq(
             iFactory.predictRegistryBeaconProxyAddress(
@@ -111,7 +109,7 @@ contract OffchainAssetReceiptVaultRegistryDeterministicTest is OffchainAssetRece
             baseAddress
         );
 
-        OffchainAssetReceiptVaultConfigV3 memory vaultConfig = config();
+        OffchainAssetReceiptVaultConfigV4 memory vaultConfig = config();
         vaultConfig.name = "x";
         assertTrue(expectedAddress(vaultConfig, 0) != baseAddress);
         vaultConfig = config();
@@ -128,6 +126,9 @@ contract OffchainAssetReceiptVaultRegistryDeterministicTest is OffchainAssetRece
         assertTrue(expectedAddress(vaultConfig, 0) != baseAddress);
         vaultConfig = config();
         vaultConfig.metadata = "x";
+        assertTrue(expectedAddress(vaultConfig, 0) != baseAddress);
+        vaultConfig = config();
+        vaultConfig.domainConfig = "x";
         assertTrue(expectedAddress(vaultConfig, 0) != baseAddress);
     }
 }

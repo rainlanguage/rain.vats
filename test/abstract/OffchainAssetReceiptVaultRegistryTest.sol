@@ -9,12 +9,8 @@ import {
 } from "rain-factory-deploy-0.2.16/src/generated/candidate/CloneFactory.sol";
 import {TestOffchainAssetReceiptVault} from "../concrete/TestOffchainAssetReceiptVault.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {OffchainAssetReceiptVault} from "../../src/abstract/OffchainAssetReceiptVault.sol";
 import {
-    OffchainAssetReceiptVault,
-    OffchainAssetReceiptVaultConfigV3
-} from "../../src/abstract/OffchainAssetReceiptVault.sol";
-import {
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
     OffchainAssetReceiptVaultConfigV4
 } from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
@@ -112,24 +108,29 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
         bindValue(authority, name, OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE, abi.encode(rbac));
     }
 
-    function config() internal pure returns (OffchainAssetReceiptVaultConfigV3 memory) {
-        return OffchainAssetReceiptVaultConfigV3({
+    function config() internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
+        return config(abi.encode("domain"));
+    }
+
+    function config(bytes memory domainConfig) internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
+        return OffchainAssetReceiptVaultConfigV4({
             name: "Tesla Inc ST0x",
             symbol: "tTSLA",
             authority: AUTHORITY,
             rbacName: RBAC_NAME,
             receiptBeaconName: RECEIPT_BEACON_NAME,
-            metadata: abi.encode("TSLA", "Tesla Inc")
+            metadata: abi.encode("TSLA", "Tesla Inc"),
+            domainConfig: domainConfig
         });
     }
 
-    /// The `initialize` data for `vaultConfig`: the V1 tag, then the config.
-    function encodeConfig(OffchainAssetReceiptVaultConfigV3 memory vaultConfig) internal pure returns (bytes memory) {
-        return abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, vaultConfig);
+    /// The `initialize` data for `vaultConfig`: the V4 tag, then the config.
+    function encodeConfig(OffchainAssetReceiptVaultConfigV4 memory vaultConfig) internal pure returns (bytes memory) {
+        return abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, vaultConfig);
     }
 
     /// The address `deploy` puts `vaultConfig` at, as the factory predicts it.
-    function vaultOf(OffchainAssetReceiptVaultConfigV3 memory vaultConfig, bytes32 salt)
+    function vaultOf(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
         internal
         view
         returns (address)
@@ -139,52 +140,13 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
         );
     }
 
-    function deploy(OffchainAssetReceiptVaultConfigV3 memory vaultConfig, bytes32 salt)
+    function deploy(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
         internal
         returns (OffchainAssetReceiptVault)
     {
         return OffchainAssetReceiptVault(
             payable(iFactory.registryBeaconProxy(
                     CONFIG_REGISTRY_ADDRESS, AUTHORITY, VAULT_BEACON_NAME, encodeConfig(vaultConfig), salt
-                ))
-        );
-    }
-
-    function configV4(bytes memory domainConfig) internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
-        OffchainAssetReceiptVaultConfigV3 memory v3 = config();
-        return OffchainAssetReceiptVaultConfigV4({
-            name: v3.name,
-            symbol: v3.symbol,
-            authority: v3.authority,
-            rbacName: v3.rbacName,
-            receiptBeaconName: v3.receiptBeaconName,
-            metadata: v3.metadata,
-            domainConfig: domainConfig
-        });
-    }
-
-    /// The `initialize` data for `vaultConfig`: the V4 tag, then the config.
-    function encodeConfigV4(OffchainAssetReceiptVaultConfigV4 memory vaultConfig) internal pure returns (bytes memory) {
-        return abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, vaultConfig);
-    }
-
-    function vaultOfV4(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
-        internal
-        view
-        returns (address)
-    {
-        return iFactory.predictRegistryBeaconProxyAddress(
-            CONFIG_REGISTRY_ADDRESS, AUTHORITY, VAULT_BEACON_NAME, encodeConfigV4(vaultConfig), salt
-        );
-    }
-
-    function deployV4(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
-        internal
-        returns (OffchainAssetReceiptVault)
-    {
-        return OffchainAssetReceiptVault(
-            payable(iFactory.registryBeaconProxy(
-                    CONFIG_REGISTRY_ADDRESS, AUTHORITY, VAULT_BEACON_NAME, encodeConfigV4(vaultConfig), salt
                 ))
         );
     }

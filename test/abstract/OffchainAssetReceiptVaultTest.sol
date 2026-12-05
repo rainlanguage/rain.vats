@@ -7,10 +7,12 @@ import {Test, Vm} from "forge-std-1.17.0/src/Test.sol";
 import {
     OffchainAssetReceiptVaultConfigV2,
     OffchainAssetReceiptVault,
-    ReceiptVaultConfigV2,
-    OffchainAssetReceiptVaultConfigV3
+    ReceiptVaultConfigV2
 } from "src/abstract/OffchainAssetReceiptVault.sol";
-import {OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG} from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+import {
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
+    OffchainAssetReceiptVaultConfigV4
+} from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {
     OffchainAssetReceiptVaultRbacV1,
     OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE
@@ -117,14 +119,15 @@ contract OffchainAssetReceiptVaultTest is Test {
                         VAULT_AUTHORITY,
                         VAULT_BEACON_NAME,
                         abi.encode(
-                            OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
-                            OffchainAssetReceiptVaultConfigV3({
+                            OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
+                            OffchainAssetReceiptVaultConfigV4({
                             name: shareName,
                             symbol: shareSymbol,
                             authority: VAULT_AUTHORITY,
                             rbacName: rbacName,
                             receiptBeaconName: RECEIPT_BEACON_NAME,
-                            metadata: ""
+                            metadata: "",
+                            domainConfig: abi.encode("domain")
                         })
                         ),
                         bytes32(0)

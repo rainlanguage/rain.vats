@@ -5,7 +5,6 @@ pragma solidity =0.8.25;
 import {OffchainAssetReceiptVaultRegistryTest} from "../../../abstract/OffchainAssetReceiptVaultRegistryTest.sol";
 import {
     OffchainAssetReceiptVault,
-    OffchainAssetReceiptVaultConfigV3,
     NonCanonicalConfig,
     UnknownConfigVersion,
     VaultNotBeaconProxy,
@@ -25,7 +24,7 @@ import {
     OffchainAssetReceiptVaultConfigV2
 } from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
 import {
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
+    OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
 } from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {ReceiptVaultConfigV2} from "../../../../src/abstract/ReceiptVault.sol";
@@ -59,11 +58,11 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
     function testInitializeWiresRolesFromRegistry() external {
         IAuthorizeV1 authorizer = newAuthorizer(OWNER);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: authorizer}));
-        OffchainAssetReceiptVaultConfigV3 memory vaultConfig = config();
+        OffchainAssetReceiptVaultConfigV4 memory vaultConfig = config();
 
         address predicted = vaultOf(vaultConfig, 0);
         vm.expectEmit(predicted);
-        emit IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV3(
+        emit IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV4(
             address(iFactory), vaultConfig, OWNER, authorizer
         );
         OffchainAssetReceiptVault vault = deploy(vaultConfig, 0);
@@ -110,7 +109,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
     function testInitializeUnboundName(bytes32 name) external {
         vm.assume(name != RBAC_NAME && name != VAULT_BEACON_NAME && name != RECEIPT_BEACON_NAME);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
-        OffchainAssetReceiptVaultConfigV3 memory vaultConfig = config();
+        OffchainAssetReceiptVaultConfigV4 memory vaultConfig = config();
         vaultConfig.rbacName = name;
         vm.expectRevert(abi.encodeWithSelector(IConfigRegistryV5.NameNotRegistered.selector, AUTHORITY, name));
         deploy(vaultConfig, 0);
@@ -119,7 +118,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
     function testInitializeOtherAuthority(address authority) external {
         vm.assume(authority != AUTHORITY);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
-        OffchainAssetReceiptVaultConfigV3 memory vaultConfig = config();
+        OffchainAssetReceiptVaultConfigV4 memory vaultConfig = config();
         vaultConfig.authority = authority;
         vm.expectRevert(abi.encodeWithSelector(IConfigRegistryV5.NameNotRegistered.selector, authority, RBAC_NAME));
         deploy(vaultConfig, 0);
@@ -222,7 +221,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
     function testInitializeEventsDirect(address caller) external {
         IAuthorizeV1 selected = newAuthorizer(OWNER);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: selected}));
-        OffchainAssetReceiptVaultConfigV3 memory vaultConfig = config();
+        OffchainAssetReceiptVaultConfigV4 memory vaultConfig = config();
         address vault = address(new BeaconProxy(address(iVaultBeacon), ""));
 
         vm.recordLogs();
@@ -234,7 +233,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
             IAuthorizeV1.AuthorizerSet.selector,
             OffchainAssetReceiptVault.OffchainAssetReceiptVaultInitializedV2.selector,
             IAuthorizeV1.AuthorizerSet.selector,
-            IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV3.selector
+            IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV4.selector
         ];
         bytes[4] memory data = [
             abi.encode(caller, vault),
@@ -275,10 +274,10 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
         iFactory.beaconProxyDeterministicOpenSalt(address(iVaultBeacon), data, 0);
     }
 
-    /// Data leading with any word but a known tag reverts before it is decoded,
+    /// Data leading with any word but the V4 tag, the V3 tag included, reverts
+    /// before it is decoded,
     /// naming that word.
     function testInitializeUnknownConfigVersion(bytes32 version) external {
-        vm.assume(version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG);
         vm.assume(version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
         vm.expectRevert(abi.encodeWithSelector(UnknownConfigVersion.selector, version));
@@ -306,13 +305,13 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
         vm.assume(dirt != 0);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
         bytes memory data = encodeConfig(config());
-        // Word 0 is the version tag, word 1 the tuple offset, words 2-7 the
-        // head, word 8 the name length and word 9 the name, whose 14 bytes
+        // Word 0 is the version tag, word 1 the tuple offset, words 2-8 the
+        // head, word 9 the name length and word 10 the name, whose 14 bytes
         // leave its last byte as padding.
         assertEq(bytes(config().name).length, 14);
-        data[10 * 32 - 1] = bytes1(dirt);
-        (bytes32 version, OffchainAssetReceiptVaultConfigV3 memory decoded) =
-            abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
+        data[11 * 32 - 1] = bytes1(dirt);
+        (bytes32 version, OffchainAssetReceiptVaultConfigV4 memory decoded) =
+            abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
         assertEq(abi.encode(version, decoded), encodeConfig(config()));
         assertEq(abi.encode(version, decoded).length, data.length);
         vm.expectRevert(abi.encodeWithSelector(NonCanonicalConfig.selector));
