@@ -153,6 +153,15 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
         );
     }
 
+    function isin(string memory id) internal pure returns (AssetId memory) {
+        return AssetId({kind: ISIN_KIND, id: id});
+    }
+
+    function assertAssetIdEq(AssetId memory actual, AssetId memory expected, string memory err) internal pure {
+        assertEq(actual.kind, expected.kind, err);
+        assertEq(actual.id, expected.id, err);
+    }
+
     function configV4() internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
         OffchainAssetReceiptVaultConfigV3 memory v3 = config();
         return OffchainAssetReceiptVaultConfigV4({

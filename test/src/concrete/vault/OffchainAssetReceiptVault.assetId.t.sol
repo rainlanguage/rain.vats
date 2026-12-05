@@ -24,10 +24,6 @@ contract OffchainAssetReceiptVaultAssetIdTest is OffchainAssetReceiptVaultRegist
         sVault = newVault(INIT_ISIN, "NVDA", "NVIDIA Corporation");
     }
 
-    function isin(string memory id) internal pure returns (AssetId memory) {
-        return AssetId({kind: ISIN_KIND, id: id});
-    }
-
     function newVault(string memory assetId, string memory listingTicker, string memory listingName)
         internal
         returns (OffchainAssetReceiptVault)
@@ -43,9 +39,7 @@ contract OffchainAssetReceiptVaultAssetIdTest is OffchainAssetReceiptVaultRegist
         internal
         view
     {
-        AssetId memory actual = IAssetIdV1(address(vault)).assetId();
-        assertEq(actual.kind, expected.kind, err);
-        assertEq(actual.id, expected.id, err);
+        assertAssetIdEq(IAssetIdV1(address(vault)).assetId(), expected, err);
     }
 
     function setOverrideAt(uint256 timestamp) internal {
