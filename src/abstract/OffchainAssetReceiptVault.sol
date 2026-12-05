@@ -315,7 +315,7 @@ bytes32 constant WITHDRAW = keccak256("WITHDRAW");
 /// The authority is trusted for the initial owner, the authorizer and the
 /// receipt beacon. Its bindings are read once, here. After initialization the
 /// vault never reads the registry again.
-
+// slither-disable-next-line unimplemented-functions
 abstract contract OffchainAssetReceiptVault is
     IAuthorizableV1,
     ICertifiableV1,
