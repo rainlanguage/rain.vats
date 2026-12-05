@@ -17,8 +17,7 @@ import {
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
-    AssetId,
-    AssetIdKind
+    AssetId
 } from "../interface/IOffchainAssetReceiptVaultV1.sol";
 import {IUnderlyingV2} from "../interface/IUnderlyingV2.sol";
 import {IAssetIdV1} from "../interface/IAssetIdV1.sol";
@@ -479,9 +478,10 @@ abstract contract OffchainAssetReceiptVault is
                     rbacName: configV3.rbacName,
                     receiptBeaconName: configV3.receiptBeaconName,
                     metadata: configV3.metadata,
-                    assetId: AssetId({kind: AssetIdKind.ISIN, id: ""}),
+                    assetId: AssetId({kind: bytes32(0), id: ""}),
                     listingTicker: "",
-                    listingName: ""
+                    listingName: "",
+                    region: bytes32(0)
                 })
             );
         } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
@@ -558,6 +558,7 @@ abstract contract OffchainAssetReceiptVault is
         tokenConfigStorage.assetId = config.assetId;
         tokenConfigStorage.listingTicker = config.listingTicker;
         tokenConfigStorage.listingName = config.listingName;
+        tokenConfigStorage.region = config.region;
     }
 
     /// @inheritdoc IUnderlyingV2

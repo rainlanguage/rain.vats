@@ -58,13 +58,8 @@ interface IOffchainAssetReceiptVaultV1 {
 /// @dev The version tag for `OffchainAssetReceiptVaultConfigV4` data.
 bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG = keccak256("OffchainAssetReceiptVaultConfigV4");
 
-/// @dev Append only: init data and storage hold the ordinal.
-enum AssetIdKind {
-    ISIN
-}
-
 struct AssetId {
-    AssetIdKind kind;
+    bytes32 kind;
     string id;
 }
 
@@ -79,6 +74,7 @@ struct AssetId {
 /// @param assetId The token's starting asset id.
 /// @param listingTicker The ticker at listing, e.g. "MSTR".
 /// @param listingName The issuer name at listing.
+/// @param region The listing region.
 struct OffchainAssetReceiptVaultConfigV4 {
     string name;
     string symbol;
@@ -89,4 +85,5 @@ struct OffchainAssetReceiptVaultConfigV4 {
     AssetId assetId;
     string listingTicker;
     string listingName;
+    bytes32 region;
 }

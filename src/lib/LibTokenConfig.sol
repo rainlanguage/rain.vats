@@ -17,6 +17,7 @@ library LibTokenConfig {
         AssetId assetId;
         string listingTicker;
         string listingName;
+        bytes32 region;
     }
 
     function getStorage() internal pure returns (TokenConfigStorage storage) {
