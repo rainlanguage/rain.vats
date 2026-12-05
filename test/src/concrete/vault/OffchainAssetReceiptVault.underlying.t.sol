@@ -166,7 +166,7 @@ contract OffchainAssetReceiptVaultUnderlyingTest is OffchainAssetReceiptVaultReg
         vm.warp(200);
         vm.expectEmit(address(sVault));
         emit IUnderlyingV2.UnderlyingSet(
-            OWNER, "FB", "Meta Platforms, Inc.", isin(META_ISIN), "META", "Meta Platforms Inc", NVDA_ISIN
+            OWNER, "FB", "Meta Platforms, Inc.", isin(META_ISIN), "META", "Meta Platforms Inc", isin(NVDA_ISIN)
         );
         vm.prank(OWNER);
         underlying().setUnderlying("META", "Meta Platforms Inc", isin(NVDA_ISIN));
