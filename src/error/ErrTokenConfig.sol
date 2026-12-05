@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 S01 Issuer GmbH
 pragma solidity ^0.8.25;
 
-error MalformedAssetId(string assetId);
+import {AssetId} from "../interface/IOffchainAssetReceiptVaultV1.sol";
+
+error MalformedAssetId(AssetId assetId);
 
 error MalformedListingTicker(string listingTicker);
 

@@ -15,6 +15,7 @@ import {
 } from "rain-string-0.3.11/src/lib/parse/LibParseCMask.sol";
 import {LibBytes} from "rain-solmem-0.1.28/src/lib/LibBytes.sol";
 import {Pointer} from "rain-solmem-0.1.28/src/lib/LibPointer.sol";
+import {AssetId} from "../interface/IOffchainAssetReceiptVaultV1.sol";
 
 /// @dev ERC-7201 namespaced storage location for the underlying asset's
 /// identity, derived in-source from the spec formula rather than hardcoded.
@@ -22,7 +23,7 @@ bytes32 constant UNDERLYING_STORAGE_LOCATION =
     keccak256(abi.encode(uint256(keccak256("rain.storage.underlying.1")) - 1)) & ~bytes32(uint256(0xff));
 
 /// @title LibSecurity
-/// @notice Storage for a token's underlying override: ticker, name, ISIN and
+/// @notice Storage for a token's underlying override: ticker, name, asset id and
 /// the `block.timestamp` it was set at, which
 /// `OffchainAssetReceiptVault.resolveUnderlying` reads ahead of the listing.
 library LibSecurity {
@@ -34,13 +35,14 @@ library LibSecurity {
     /// @param ticker The underlying ticker, e.g. "NVDA". Empty when unset.
     /// @param name The underlying asset's name, e.g. "NVIDIA Corporation".
     /// Empty when unset.
-    /// @param isin The underlying asset's current ISIN. Empty when unset.
+    /// @param assetId The underlying asset's current asset id. Empty when
+    /// unset.
     /// @param timestamp The `block.timestamp` of the last `setUnderlying`.
     /// Zero when unset.
     struct UnderlyingStorage {
         string ticker;
         string name;
-        string isin;
+        AssetId assetId;
         uint256 timestamp;
     }
 
