@@ -9,11 +9,11 @@ import {
 } from "rain-factory-deploy-0.2.16/src/generated/candidate/CloneFactory.sol";
 import {TestOffchainAssetReceiptVault} from "../concrete/TestOffchainAssetReceiptVault.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {OffchainAssetReceiptVault} from "../../src/abstract/OffchainAssetReceiptVault.sol";
 import {
-    OffchainAssetReceiptVault,
-    OffchainAssetReceiptVaultConfigV3
-} from "../../src/abstract/OffchainAssetReceiptVault.sol";
-import {OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG} from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
+    OffchainAssetReceiptVaultConfigV4
+} from "../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {
     OffchainAssetReceiptVaultRbacV1,
     OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE
@@ -108,24 +108,29 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
         bindValue(authority, name, OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE, abi.encode(rbac));
     }
 
-    function config() internal pure returns (OffchainAssetReceiptVaultConfigV3 memory) {
-        return OffchainAssetReceiptVaultConfigV3({
+    function config() internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
+        return config(abi.encode("domain"));
+    }
+
+    function config(bytes memory domainConfig) internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
+        return OffchainAssetReceiptVaultConfigV4({
             name: "Tesla Inc ST0x",
             symbol: "tTSLA",
             authority: AUTHORITY,
             rbacName: RBAC_NAME,
             receiptBeaconName: RECEIPT_BEACON_NAME,
-            metadata: abi.encode("TSLA", "Tesla Inc")
+            metadata: abi.encode("TSLA", "Tesla Inc"),
+            domainConfig: domainConfig
         });
     }
 
-    /// The `initialize` data for `vaultConfig`: the V1 tag, then the config.
-    function encodeConfig(OffchainAssetReceiptVaultConfigV3 memory vaultConfig) internal pure returns (bytes memory) {
-        return abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, vaultConfig);
+    /// The `initialize` data for `vaultConfig`: the V4 tag, then the config.
+    function encodeConfig(OffchainAssetReceiptVaultConfigV4 memory vaultConfig) internal pure returns (bytes memory) {
+        return abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, vaultConfig);
     }
 
     /// The address `deploy` puts `vaultConfig` at, as the factory predicts it.
-    function vaultOf(OffchainAssetReceiptVaultConfigV3 memory vaultConfig, bytes32 salt)
+    function vaultOf(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
         internal
         view
         returns (address)
@@ -135,7 +140,7 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
         );
     }
 
-    function deploy(OffchainAssetReceiptVaultConfigV3 memory vaultConfig, bytes32 salt)
+    function deploy(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
         internal
         returns (OffchainAssetReceiptVault)
     {

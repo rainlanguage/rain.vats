@@ -9,6 +9,8 @@ import {
 
 /// Calls `_initialize` outside any initializer.
 contract ExposedInitializeOffchainAssetReceiptVault is OffchainAssetReceiptVault {
+    function initializeDomain(bytes memory) internal override {}
+
     function exposedInitialize(OffchainAssetReceiptVaultConfigV2 memory config) external {
         _initialize(config);
     }

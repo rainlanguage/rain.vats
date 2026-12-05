@@ -4,9 +4,9 @@ pragma solidity =0.8.25;
 
 import {Test, console2} from "forge-std-1.17.0/src/Test.sol";
 import {
-    OffchainAssetReceiptVaultConfigV3,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG
-} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+    OffchainAssetReceiptVaultConfigV4,
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
+} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 
 /// @title OffchainAssetReceiptVaultCanonicalGasTest
 /// What `initialize`'s canonical-encoding check costs on a typical token
@@ -14,7 +14,7 @@ import {
 /// decodes either way, so each is measured on top of the decode.
 contract OffchainAssetReceiptVaultCanonicalGasTest is Test {
     /// `initialize`'s check: re-encode the decoded config and compare hashes.
-    function reencode(bytes memory data, bytes32 version, OffchainAssetReceiptVaultConfigV3 memory config)
+    function reencode(bytes memory data, bytes32 version, OffchainAssetReceiptVaultConfigV4 memory config)
         internal
         pure
         returns (bool)
@@ -41,7 +41,7 @@ contract OffchainAssetReceiptVaultCanonicalGasTest is Test {
             let tuple := add(base, 0x40)
             ok := eq(mload(add(base, 0x20)), 0x40)
             let nameOffset := mload(tuple)
-            ok := and(ok, eq(nameOffset, 0xc0))
+            ok := and(ok, eq(nameOffset, 0xe0))
             let nameLength := mload(add(tuple, nameOffset))
             let symbolOffset := add(add(nameOffset, 0x20), padded(nameLength))
             ok := and(ok, eq(mload(add(tuple, 0x20)), symbolOffset))
@@ -49,34 +49,39 @@ contract OffchainAssetReceiptVaultCanonicalGasTest is Test {
             let metadataOffset := add(add(symbolOffset, 0x20), padded(symbolLength))
             ok := and(ok, eq(mload(add(tuple, 0xa0)), metadataOffset))
             let metadataLength := mload(add(tuple, metadataOffset))
-            ok := and(ok, eq(mload(data), add(add(0x60, metadataOffset), padded(metadataLength))))
+            let domainOffset := add(add(metadataOffset, 0x20), padded(metadataLength))
+            ok := and(ok, eq(mload(add(tuple, 0xc0)), domainOffset))
+            let domainLength := mload(add(tuple, domainOffset))
+            ok := and(ok, eq(mload(data), add(add(0x60, domainOffset), padded(domainLength))))
             ok := and(ok, iszero(dirt(add(tuple, add(nameOffset, 0x20)), nameLength)))
             ok := and(ok, iszero(dirt(add(tuple, add(symbolOffset, 0x20)), symbolLength)))
             ok := and(ok, iszero(dirt(add(tuple, add(metadataOffset, 0x20)), metadataLength)))
+            ok := and(ok, iszero(dirt(add(tuple, add(domainOffset, 0x20)), domainLength)))
         }
     }
 
-    function decode(bytes memory data) internal pure returns (bytes32, OffchainAssetReceiptVaultConfigV3 memory) {
-        return abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
+    function decode(bytes memory data) internal pure returns (bytes32, OffchainAssetReceiptVaultConfigV4 memory) {
+        return abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
     }
 
     function typical() internal pure returns (bytes memory) {
         return abi.encode(
-            OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
-            OffchainAssetReceiptVaultConfigV3({
+            OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
+            OffchainAssetReceiptVaultConfigV4({
                 name: "Tesla, Inc. ST0x",
                 symbol: "tTSLA",
                 authority: address(0x0b300013CD54a8F1aC40981f80FaaA18b8Cc1E4c),
                 rbacName: keccak256("st0x.rbac.us.v1"),
                 receiptBeaconName: keccak256("st0x.receipt-beacon.v1"),
-                metadata: ""
+                metadata: "",
+                domainConfig: abi.encode(address(uint160(uint256(keccak256("underlying asset")))))
             })
         );
     }
 
     function testCanonicalCheckGas() external view {
         bytes memory data = typical();
-        (bytes32 version, OffchainAssetReceiptVaultConfigV3 memory config) = decode(data);
+        (bytes32 version, OffchainAssetReceiptVaultConfigV4 memory config) = decode(data);
 
         uint256 before = gasleft();
         bool reencoded = reencode(data, version, config);
@@ -94,9 +99,9 @@ contract OffchainAssetReceiptVaultCanonicalGasTest is Test {
 
     /// The two checks agree on every canonical encoding, and on the same
     /// encoding with trailing bytes.
-    function testChecksAgree(OffchainAssetReceiptVaultConfigV3 memory config, bytes memory trailing) external pure {
-        bytes memory data = abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config);
-        (bytes32 version, OffchainAssetReceiptVaultConfigV3 memory decoded) = decode(data);
+    function testChecksAgree(OffchainAssetReceiptVaultConfigV4 memory config, bytes memory trailing) external pure {
+        bytes memory data = abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config);
+        (bytes32 version, OffchainAssetReceiptVaultConfigV4 memory decoded) = decode(data);
         assertTrue(reencode(data, version, decoded));
         assertTrue(inPlace(data));
 

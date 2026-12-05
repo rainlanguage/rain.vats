@@ -5,4 +5,6 @@ pragma solidity =0.8.25;
 import {OffchainAssetReceiptVault} from "../../src/abstract/OffchainAssetReceiptVault.sol";
 
 /// `OffchainAssetReceiptVault` made concrete for the tests.
-contract TestOffchainAssetReceiptVault is OffchainAssetReceiptVault {}
+contract TestOffchainAssetReceiptVault is OffchainAssetReceiptVault {
+    function initializeDomain(bytes memory) internal override {}
+}

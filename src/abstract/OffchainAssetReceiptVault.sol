@@ -12,10 +12,10 @@ import {IERC165} from "@openzeppelin-contracts-5.7.0/utils/introspection/IERC165
 import {ZeroInitialAdmin} from "../concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {OwnerFreezable} from "./OwnerFreezable.sol";
 import {
-    IOffchainAssetReceiptVaultV1,
-    OffchainAssetReceiptVaultConfigV3,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG
-} from "../interface/IOffchainAssetReceiptVaultV1.sol";
+    IOffchainAssetReceiptVaultV2,
+    OffchainAssetReceiptVaultConfigV4,
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
+} from "../interface/IOffchainAssetReceiptVaultV2.sol";
 import {ICloneableV2} from "rain-factory-0.2.25/src/interface/ICloneableV2.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.25/src/interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "rain-factory-0.2.25/src/lib/LibICloneableFactoryV7.sol";
@@ -46,14 +46,17 @@ error IncompatibleAuthorizer();
 /// Thrown when `receiptBeaconName` resolves to address zero.
 error ZeroReceiptBeacon();
 
-/// Thrown when `initialize` data is not the canonical ABI encoding of the
-/// version tag and `OffchainAssetReceiptVaultConfigV3`.
+/// Thrown when `initialize` data is not the canonical ABI encoding of
+/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG` and its config.
 error NonCanonicalConfig();
 
 /// Thrown when `initialize` data does not lead with
-/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG`.
+/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG`.
 /// @param version The leading word, or zero for data shorter than a word.
 error UnknownConfigVersion(bytes32 version);
+
+/// Thrown when the `initialize` config's `domainConfig` is empty.
+error EmptyDomainConfig();
 
 /// Thrown when initializing outside a beacon proxy.
 error VaultNotBeaconProxy();
@@ -302,12 +305,12 @@ bytes32 constant WITHDRAW = keccak256("WITHDRAW");
 /// The authority is trusted for the initial owner, the authorizer and the
 /// receipt beacon. Its bindings are read once, here. After initialization the
 /// vault never reads the registry again.
-
+// slither-disable-next-line unimplemented-functions
 abstract contract OffchainAssetReceiptVault is
     IAuthorizableV1,
     ICertifiableV1,
     IAuthorizeV1,
-    IOffchainAssetReceiptVaultV1,
+    IOffchainAssetReceiptVaultV2,
     ReceiptVault,
     OwnerFreezable
 {
@@ -390,25 +393,49 @@ abstract contract OffchainAssetReceiptVault is
     /// vault beacon is part of the vault's address, so only the pinned beacon
     /// matters.
     ///
-    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config)`.
+    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
+    /// `config.domainConfig` MUST NOT be empty and is passed to
+    /// `initializeDomain` last.
     /// @inheritdoc ICloneableV2
     function initialize(bytes memory data) public virtual override initializer returns (bytes32) {
         if (data.length < 0x20) {
             revert UnknownConfigVersion(bytes32(0));
         }
         bytes32 version = abi.decode(data, (bytes32));
-        if (version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
+        if (version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
             revert UnknownConfigVersion(version);
         }
-        (, OffchainAssetReceiptVaultConfigV3 memory config) =
-            abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
-        // `abi.decode` ignores trailing bytes and accepts non-canonical
-        // offsets, and the factory hashes the raw `data` into the address, so
-        // without this one config has many addresses.
-        if (keccak256(abi.encode(version, config)) != keccak256(data)) {
+        (, OffchainAssetReceiptVaultConfigV4 memory config) =
+            abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
+        checkCanonical(abi.encode(version, config), data);
+        if (config.domainConfig.length == 0) {
+            revert EmptyDomainConfig();
+        }
+        OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(config);
+        // slither-disable-next-line reentrancy-events
+        emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, rbac.owner, rbac.authorizer);
+        initializeDomain(config.domainConfig);
+
+        return ICLONEABLE_V2_SUCCESS;
+    }
+
+    /// The concrete vault's initialization from the config's non-empty
+    /// `domainConfig`.
+    function initializeDomain(bytes memory domainConfig) internal virtual;
+
+    /// `abi.decode` ignores trailing bytes and accepts non-canonical offsets,
+    /// and the factory hashes the raw `data` into the address, so without this
+    /// one config has many addresses.
+    function checkCanonical(bytes memory canonical, bytes memory data) private pure {
+        if (keccak256(canonical) != keccak256(data)) {
             revert NonCanonicalConfig();
         }
+    }
 
+    function initializeVault(OffchainAssetReceiptVaultConfigV4 memory config)
+        private
+        returns (OffchainAssetReceiptVaultRbacV1 memory)
+    {
         // When the binding was written does not matter here.
         //slither-disable-next-line unused-return
         (bytes memory rbacValue,) = LibConfigRegistry.resolve(
@@ -465,9 +492,7 @@ abstract contract OffchainAssetReceiptVault is
             revert ReceiptMetadataReverts(newReceipt);
         }
 
-        emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, selectedAuthorizer);
-
-        return ICLONEABLE_V2_SUCCESS;
+        return rbac;
     }
 
     /// This vault's receipt from the pinned factory, deployed or, if anyone
