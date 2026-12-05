@@ -275,8 +275,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
     }
 
     /// Data leading with any word but the V4 tag, the V3 tag included, reverts
-    /// before it is decoded,
-    /// naming that word.
+    /// before it is decoded, naming that word.
     function testInitializeUnknownConfigVersion(bytes32 version) external {
         vm.assume(version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG);
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
