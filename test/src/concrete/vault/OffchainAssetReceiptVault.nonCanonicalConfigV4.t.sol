@@ -51,8 +51,8 @@ contract OffchainAssetReceiptVaultNonCanonicalConfigV4Test is OffchainAssetRecei
     function withDirtyTickerPadding(uint224 dirt) internal pure returns (bytes memory) {
         bytes memory data = canonical();
         assembly ("memory-safe") {
-            let config := add(data, 0x60)
-            let tickerContent := add(add(config, mload(add(config, 0xe0))), 0x20)
+            let configHead := add(data, 0x60)
+            let tickerContent := add(add(configHead, mload(add(configHead, 0xe0))), 0x20)
             mstore(tickerContent, or(mload(tickerContent), dirt))
         }
         return data;

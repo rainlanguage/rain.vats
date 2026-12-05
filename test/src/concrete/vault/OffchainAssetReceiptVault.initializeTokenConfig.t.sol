@@ -67,8 +67,8 @@ contract OffchainAssetReceiptVaultInitializeTokenConfigTest is OffchainAssetRece
         // assetId offset is the seventh and its tuple's first word is the kind.
         uint256 isinWord;
         assembly ("memory-safe") {
-            let config := add(data, 0x60)
-            let kindPointer := add(config, mload(add(config, 0xc0)))
+            let configHead := add(data, 0x60)
+            let kindPointer := add(configHead, mload(add(configHead, 0xc0)))
             isinWord := mload(kindPointer)
             mstore(kindPointer, kind)
         }
