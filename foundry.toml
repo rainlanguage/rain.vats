@@ -10,6 +10,11 @@ evm_version = "cancun"
 bytecode_hash = "none"
 cbor_metadata = false
 
+fs_permissions = [{ access = "read", path = "test/fixture/wikidata-p946" }]
+
+# `LibSecurity.isinWellFormed` tests run the flake's `isin-oracle` through `vm.ffi`.
+ffi = true
+
 remappings = [
   # Third-party soldeer deps whose own source uses unversioned import
   # prefixes; bridge to their actual install location so transitive

@@ -18,6 +18,8 @@ path = [
   "REUSE.toml",
   "soldeer.lock",
   "audit/**/",
+  "test/fixture/wikidata-p946/README.md",
+  "test/oracle/Cargo.lock",
 ]
 SPDX-FileCopyrightText = "Copyright (c) 2020 Rain Open Source Software Ltd"
 SPDX-License-Identifier = "LicenseRef-DCL-1.0"
@@ -27,3 +29,11 @@ SPDX-License-Identifier = "LicenseRef-DCL-1.0"
 path = ["src/vendor/pyth-sdk/**/"]
 SPDX-FileCopyrightText = "Copyright (c) 2025 Pyth Data Association"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+  "test/fixture/wikidata-p946/accepted.txt",
+  "test/fixture/wikidata-p946/rejected.txt",
+]
+SPDX-FileCopyrightText = "Wikidata contributors <https://www.wikidata.org>"
+SPDX-License-Identifier = "CC0-1.0"
