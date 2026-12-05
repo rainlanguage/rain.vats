@@ -12,7 +12,7 @@ import {
 import {
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
     OffchainAssetReceiptVaultConfigV4
-} from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+} from "../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {
     OffchainAssetReceiptVaultRbacV1,
     OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE

@@ -12,10 +12,10 @@ import {IERC165} from "@openzeppelin-contracts-5.7.0/utils/introspection/IERC165
 import {ZeroInitialAdmin} from "../concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {OwnerFreezable} from "./OwnerFreezable.sol";
 import {
-    IOffchainAssetReceiptVaultV1,
+    IOffchainAssetReceiptVaultV2,
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
-} from "../interface/IOffchainAssetReceiptVaultV1.sol";
+} from "../interface/IOffchainAssetReceiptVaultV2.sol";
 import {ICloneableV2} from "rain-factory-0.2.25/src/interface/ICloneableV2.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.25/src/interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "rain-factory-0.2.25/src/lib/LibICloneableFactoryV7.sol";
@@ -310,7 +310,7 @@ abstract contract OffchainAssetReceiptVault is
     IAuthorizableV1,
     ICertifiableV1,
     IAuthorizeV1,
-    IOffchainAssetReceiptVaultV1,
+    IOffchainAssetReceiptVaultV2,
     ReceiptVault,
     OwnerFreezable
 {

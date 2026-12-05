@@ -10,12 +10,14 @@ import {
     EmptyDomainConfig
 } from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
 import {
-    IOffchainAssetReceiptVaultV1,
     OffchainAssetReceiptVaultConfigV3,
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG
+} from "../../../../src/interface/deprecated/IOffchainAssetReceiptVaultV1.sol";
+import {
+    IOffchainAssetReceiptVaultV2,
     OffchainAssetReceiptVaultConfigV4,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
-} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {
     DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS
 } from "rain-deploy-0.1.47/src/generated/candidate/ConfigRegistry.sol";
@@ -55,7 +57,7 @@ contract OffchainAssetReceiptVaultInitializeDomainTest is OffchainAssetReceiptVa
                 domainCount++;
                 domainIndex = i;
             } else if (
-                logs[i].topics[0] == IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV4.selector
+                logs[i].topics[0] == IOffchainAssetReceiptVaultV2.OffchainAssetReceiptVaultInitializedV4.selector
             ) {
                 assertFalse(v4Seen);
                 v4Seen = true;
@@ -94,7 +96,7 @@ contract OffchainAssetReceiptVaultInitializeDomainTest is OffchainAssetReceiptVa
 
         address predicted = vaultOf(vaultConfig, 0);
         vm.expectEmit(predicted);
-        emit IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV4(
+        emit IOffchainAssetReceiptVaultV2.OffchainAssetReceiptVaultInitializedV4(
             address(iFactory), vaultConfig, OWNER, authorizer
         );
         OffchainAssetReceiptVault vault = deploy(vaultConfig, 0);

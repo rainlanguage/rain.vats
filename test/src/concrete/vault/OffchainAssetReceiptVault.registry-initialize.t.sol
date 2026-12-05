@@ -26,7 +26,7 @@ import {
 import {
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
-} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {ReceiptVaultConfigV2} from "../../../../src/abstract/ReceiptVault.sol";
 import {BeaconProxy} from "@openzeppelin-contracts-5.7.0/proxy/beacon/BeaconProxy.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
@@ -42,7 +42,7 @@ import {LibConfigRegistryDeploy} from "rain-deploy-0.1.47/src/lib/LibConfigRegis
 import {IConfigRegistryV5} from "rain-deploy-0.1.47/src/interface/IConfigRegistryV5.sol";
 import {FailingInitializeReceipt} from "../../../concrete/FailingInitializeReceipt.sol";
 import {OwnerlessBeacon} from "../../../concrete/OwnerlessBeacon.sol";
-import {IOffchainAssetReceiptVaultV1} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+import {IOffchainAssetReceiptVaultV2} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
 import {Clones} from "@openzeppelin-contracts-5.7.0/proxy/Clones.sol";
 import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.16/src/lib/LibCloneFactoryDeploy.sol";
@@ -62,7 +62,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
 
         address predicted = vaultOf(vaultConfig, 0);
         vm.expectEmit(predicted);
-        emit IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV4(
+        emit IOffchainAssetReceiptVaultV2.OffchainAssetReceiptVaultInitializedV4(
             address(iFactory), vaultConfig, OWNER, authorizer
         );
         OffchainAssetReceiptVault vault = deploy(vaultConfig, 0);
@@ -233,7 +233,7 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
             IAuthorizeV1.AuthorizerSet.selector,
             OffchainAssetReceiptVault.OffchainAssetReceiptVaultInitializedV2.selector,
             IAuthorizeV1.AuthorizerSet.selector,
-            IOffchainAssetReceiptVaultV1.OffchainAssetReceiptVaultInitializedV4.selector
+            IOffchainAssetReceiptVaultV2.OffchainAssetReceiptVaultInitializedV4.selector
         ];
         bytes[4] memory data = [
             abi.encode(caller, vault),

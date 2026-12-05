@@ -6,7 +6,7 @@ import {Test, console2} from "forge-std-1.17.0/src/Test.sol";
 import {
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
-} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 
 /// @title OffchainAssetReceiptVaultCanonicalGasTest
 /// What `initialize`'s canonical-encoding check costs on a typical token
