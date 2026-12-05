@@ -63,9 +63,7 @@ contract OffchainAssetReceiptVaultUnderlyingTest is OffchainAssetReceiptVaultReg
             vm.load(address(sVault), bytes32(uint256(UNDERLYING_STORAGE_LOCATION) + 1)),
             bytes32(0x4e5649444941000000000000000000000000000000000000000000000000000c)
         );
-        assertEq(
-            vm.load(address(sVault), bytes32(uint256(UNDERLYING_STORAGE_LOCATION) + 2)), ISIN_KIND
-        );
+        assertEq(vm.load(address(sVault), bytes32(uint256(UNDERLYING_STORAGE_LOCATION) + 2)), ISIN_KIND);
         assertEq(
             vm.load(address(sVault), bytes32(uint256(UNDERLYING_STORAGE_LOCATION) + 3)),
             bytes32(0x5553363730363647313034300000000000000000000000000000000000000018)
@@ -152,7 +150,10 @@ contract OffchainAssetReceiptVaultUnderlyingTest is OffchainAssetReceiptVaultReg
         assertEq(logs.length, 1);
         assertEq(logs[0].emitter, address(sVault));
         assertEq(logs[0].topics.length, 2);
-        assertEq(logs[0].topics[0], keccak256("UnderlyingSet(address,string,string,(bytes32,string),string,string,(bytes32,string))"));
+        assertEq(
+            logs[0].topics[0],
+            keccak256("UnderlyingSet(address,string,string,(bytes32,string),string,string,(bytes32,string))")
+        );
         assertEq(logs[0].topics[1], bytes32(uint256(uint160(OWNER))));
         assertEq(logs[0].data, abi.encode("", "", emptyAssetId(), "NVDA", "NVIDIA Corporation", isin(NVDA_ISIN)));
     }

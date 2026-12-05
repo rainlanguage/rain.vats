@@ -35,10 +35,7 @@ contract OffchainAssetReceiptVaultAssetIdTest is OffchainAssetReceiptVaultRegist
         return deployV4(vaultConfig, 0);
     }
 
-    function assertAssetId(OffchainAssetReceiptVault vault, AssetId memory expected, string memory err)
-        internal
-        view
-    {
+    function assertAssetId(OffchainAssetReceiptVault vault, AssetId memory expected, string memory err) internal view {
         assertAssetIdEq(IAssetIdV1(address(vault)).assetId(), expected, err);
     }
 
