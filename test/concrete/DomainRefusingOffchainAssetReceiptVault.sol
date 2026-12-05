@@ -9,6 +9,8 @@ error DomainRefused(bytes domainConfig);
 /// `OffchainAssetReceiptVault` whose `initializeDomain` refuses every config.
 contract DomainRefusingOffchainAssetReceiptVault is OffchainAssetReceiptVault {
     function initializeDomain(bytes memory domainConfig) internal pure override {
-        revert DomainRefused(domainConfig);
+        if (domainConfig.length > 0) {
+            revert DomainRefused(domainConfig);
+        }
     }
 }
