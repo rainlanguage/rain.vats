@@ -2,12 +2,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Rain Open Source Software Ltd
 pragma solidity =0.8.25;
 
-import {OffchainAssetReceiptVault, AssetId} from "../../src/abstract/OffchainAssetReceiptVault.sol";
-import {LibSecurity} from "../../src/lib/LibSecurity.sol";
+import {OffchainAssetReceiptVault} from "../../src/abstract/OffchainAssetReceiptVault.sol";
 
-/// `OffchainAssetReceiptVault` made concrete for the tests, in an ISIN domain.
+/// `OffchainAssetReceiptVault` made concrete for the tests.
 contract TestOffchainAssetReceiptVault is OffchainAssetReceiptVault {
-    function assetIdWellFormed(AssetId memory id) internal pure override returns (bool) {
-        return id.kind == keccak256("ISIN") && LibSecurity.isinWellFormed(id.id);
-    }
+    function initializeDomain(bytes memory) internal override {}
 }

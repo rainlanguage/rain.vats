@@ -16,19 +16,8 @@ import {
     OffchainAssetReceiptVaultConfigV3,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OffchainAssetReceiptVaultConfigV4,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
-    AssetId
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
 } from "../interface/IOffchainAssetReceiptVaultV1.sol";
-import {IUnderlyingV2} from "../interface/IUnderlyingV2.sol";
-import {IAssetIdV1} from "../interface/IAssetIdV1.sol";
-import {LibSecurity} from "../lib/LibSecurity.sol";
-import {LibTokenConfig} from "../lib/LibTokenConfig.sol";
-import {
-    MalformedUnderlyingTicker,
-    MalformedUnderlyingName,
-    MalformedUnderlyingAssetId
-} from "../error/ErrUnderlying.sol";
-import {MalformedAssetId, MalformedListingTicker, MalformedListingName} from "../error/ErrTokenConfig.sol";
 import {ICloneableV2} from "rain-factory-0.2.25/src/interface/ICloneableV2.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.25/src/interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "rain-factory-0.2.25/src/lib/LibICloneableFactoryV7.sol";
@@ -64,7 +53,8 @@ error ZeroReceiptBeacon();
 error NonCanonicalConfig();
 
 /// Thrown when `initialize` data does not lead with
-/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG` or `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG`.
+/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG` or
+/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG`.
 /// @param version The leading word, or zero for data shorter than a word.
 error UnknownConfigVersion(bytes32 version);
 
@@ -321,8 +311,6 @@ abstract contract OffchainAssetReceiptVault is
     ICertifiableV1,
     IAuthorizeV1,
     IOffchainAssetReceiptVaultV1,
-    IUnderlyingV2,
-    IAssetIdV1,
     ReceiptVault,
     OwnerFreezable
 {
@@ -405,12 +393,60 @@ abstract contract OffchainAssetReceiptVault is
     /// vault beacon is part of the vault's address, so only the pinned beacon
     /// matters.
     ///
-    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config)` or
-    /// `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
+    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config)`
+    /// or `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`. A V4
+    /// config's `domainConfig` is passed to `initializeDomain` last.
     /// @inheritdoc ICloneableV2
     function initialize(bytes memory data) public virtual override initializer returns (bytes32) {
-        (bytes32 version, OffchainAssetReceiptVaultConfigV4 memory config) = decodeInitializeConfig(data);
+        if (data.length < 0x20) {
+            revert UnknownConfigVersion(bytes32(0));
+        }
+        bytes32 version = abi.decode(data, (bytes32));
+        if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
+            (, OffchainAssetReceiptVaultConfigV3 memory config) =
+                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
+            checkCanonical(abi.encode(version, config), data);
+            OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(config);
+            emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, rbac.authorizer);
+        } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
+            (, OffchainAssetReceiptVaultConfigV4 memory config) =
+                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
+            checkCanonical(abi.encode(version, config), data);
+            OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(
+                OffchainAssetReceiptVaultConfigV3({
+                    name: config.name,
+                    symbol: config.symbol,
+                    authority: config.authority,
+                    rbacName: config.rbacName,
+                    receiptBeaconName: config.receiptBeaconName,
+                    metadata: config.metadata
+                })
+            );
+            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, rbac.owner, rbac.authorizer);
+            initializeDomain(config.domainConfig);
+        } else {
+            revert UnknownConfigVersion(version);
+        }
 
+        return ICLONEABLE_V2_SUCCESS;
+    }
+
+    /// The concrete vault's initialization from a V4 config's `domainConfig`.
+    function initializeDomain(bytes memory domainConfig) internal virtual;
+
+    /// `abi.decode` ignores trailing bytes and accepts non-canonical offsets,
+    /// and the factory hashes the raw `data` into the address, so without this
+    /// one config has many addresses.
+    function checkCanonical(bytes memory canonical, bytes memory data) private pure {
+        if (keccak256(canonical) != keccak256(data)) {
+            revert NonCanonicalConfig();
+        }
+    }
+
+    function initializeVault(OffchainAssetReceiptVaultConfigV3 memory config)
+        private
+        returns (OffchainAssetReceiptVaultRbacV1 memory)
+    {
         // When the binding was written does not matter here.
         //slither-disable-next-line unused-return
         (bytes memory rbacValue,) = LibConfigRegistry.resolve(
@@ -418,7 +454,23 @@ abstract contract OffchainAssetReceiptVault is
         );
         OffchainAssetReceiptVaultRbacV1 memory rbac =
             LibOffchainAssetReceiptVaultRbac.decodeCanonical(config.authority, config.rbacName, rbacValue);
-        checkReceiptBeacon(config);
+        address receiptBeacon = LibICloneableFactoryV7.resolveBeacon(
+            LibConfigRegistryDeploy.CONFIG_REGISTRY_DEPLOYED_ADDRESS, config.authority, config.receiptBeaconName
+        );
+        if (receiptBeacon == address(0)) {
+            revert ZeroReceiptBeacon();
+        }
+        address vaultBeacon = ERC1967Utils.getBeacon();
+        if (vaultBeacon == address(0)) {
+            revert VaultNotBeaconProxy();
+        }
+        address vaultBeaconOwner = Ownable(vaultBeacon).owner();
+        address receiptBeaconOwner = Ownable(receiptBeacon).owner();
+        if (vaultBeaconOwner != receiptBeaconOwner) {
+            revert ReceiptBeaconOwnerMismatch(vaultBeaconOwner, receiptBeaconOwner);
+        }
+
+        IAuthorizeV1 selectedAuthorizer = rbac.authorizer;
 
         // The receipt is a registry beacon proxy from the pinned factory, which
         // initializes it with this vault as manager and checks the answer. Its
@@ -440,7 +492,7 @@ abstract contract OffchainAssetReceiptVault is
                 })
             })
         );
-        _setAuthorizer(rbac.authorizer);
+        _setAuthorizer(selectedAuthorizer);
 
         // `uri` reads this vault's share symbol and decimals, so it runs after
         // `_initialize`.
@@ -451,187 +503,7 @@ abstract contract OffchainAssetReceiptVault is
             revert ReceiptMetadataReverts(newReceipt);
         }
 
-        emitInitialized(version, config, rbac.owner, rbac.authorizer);
-
-        return ICLONEABLE_V2_SUCCESS;
-    }
-
-    function decodeInitializeConfig(bytes memory data)
-        private
-        pure
-        returns (bytes32, OffchainAssetReceiptVaultConfigV4 memory)
-    {
-        if (data.length < 0x20) {
-            revert UnknownConfigVersion(bytes32(0));
-        }
-        bytes32 version = abi.decode(data, (bytes32));
-        if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
-            (, OffchainAssetReceiptVaultConfigV3 memory configV3) =
-                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
-            checkCanonical(abi.encode(version, configV3), data);
-            return (
-                version,
-                OffchainAssetReceiptVaultConfigV4({
-                    name: configV3.name,
-                    symbol: configV3.symbol,
-                    authority: configV3.authority,
-                    rbacName: configV3.rbacName,
-                    receiptBeaconName: configV3.receiptBeaconName,
-                    metadata: configV3.metadata,
-                    assetId: AssetId({kind: bytes32(0), id: ""}),
-                    listingTicker: "",
-                    listingName: "",
-                    region: bytes32(0)
-                })
-            );
-        } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
-            (, OffchainAssetReceiptVaultConfigV4 memory configV4) =
-                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
-            checkCanonical(abi.encode(version, configV4), data);
-            return (version, configV4);
-        } else {
-            revert UnknownConfigVersion(version);
-        }
-    }
-
-    /// `abi.decode` ignores trailing bytes and accepts non-canonical offsets,
-    /// and the factory hashes the raw `data` into the address, so without this
-    /// one config has many addresses.
-    function checkCanonical(bytes memory canonical, bytes memory data) private pure {
-        if (keccak256(canonical) != keccak256(data)) {
-            revert NonCanonicalConfig();
-        }
-    }
-
-    function checkReceiptBeacon(OffchainAssetReceiptVaultConfigV4 memory config) private view {
-        address receiptBeacon = LibICloneableFactoryV7.resolveBeacon(
-            LibConfigRegistryDeploy.CONFIG_REGISTRY_DEPLOYED_ADDRESS, config.authority, config.receiptBeaconName
-        );
-        if (receiptBeacon == address(0)) {
-            revert ZeroReceiptBeacon();
-        }
-        address vaultBeacon = ERC1967Utils.getBeacon();
-        if (vaultBeacon == address(0)) {
-            revert VaultNotBeaconProxy();
-        }
-        address vaultBeaconOwner = Ownable(vaultBeacon).owner();
-        address receiptBeaconOwner = Ownable(receiptBeacon).owner();
-        if (vaultBeaconOwner != receiptBeaconOwner) {
-            revert ReceiptBeaconOwnerMismatch(vaultBeaconOwner, receiptBeaconOwner);
-        }
-    }
-
-    function emitInitialized(
-        bytes32 version,
-        OffchainAssetReceiptVaultConfigV4 memory config,
-        address initialAdmin,
-        IAuthorizeV1 selectedAuthorizer
-    ) private {
-        if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
-            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, initialAdmin, selectedAuthorizer);
-            initializeTokenConfig(config);
-        } else {
-            emit OffchainAssetReceiptVaultInitializedV3(
-                _msgSender(),
-                OffchainAssetReceiptVaultConfigV3({
-                    name: config.name,
-                    symbol: config.symbol,
-                    authority: config.authority,
-                    rbacName: config.rbacName,
-                    receiptBeaconName: config.receiptBeaconName,
-                    metadata: config.metadata
-                }),
-                initialAdmin,
-                selectedAuthorizer
-            );
-        }
-    }
-
-    function initializeTokenConfig(OffchainAssetReceiptVaultConfigV4 memory config) private {
-        if (!assetIdWellFormed(config.assetId)) revert MalformedAssetId(config.assetId);
-        if (!LibSecurity.tickerWellFormed(bytes(config.listingTicker))) {
-            revert MalformedListingTicker(config.listingTicker);
-        }
-        if (!LibSecurity.nameWellFormed(bytes(config.listingName))) revert MalformedListingName(config.listingName);
-
-        LibTokenConfig.TokenConfigStorage storage tokenConfigStorage = LibTokenConfig.getStorage();
-        tokenConfigStorage.assetId = config.assetId;
-        tokenConfigStorage.listingTicker = config.listingTicker;
-        tokenConfigStorage.listingName = config.listingName;
-        tokenConfigStorage.region = config.region;
-    }
-
-    /// @inheritdoc IUnderlyingV2
-    function underlyingTicker() external view override returns (string memory) {
-        (string memory ticker,,) = resolveUnderlying();
-        return ticker;
-    }
-
-    /// @inheritdoc IUnderlyingV2
-    function underlyingName() external view override returns (string memory) {
-        (, string memory name,) = resolveUnderlying();
-        return name;
-    }
-
-    /// @inheritdoc IAssetIdV1
-    function assetId() external view override returns (AssetId memory) {
-        (,, AssetId memory id) = resolveUnderlying();
-        return id;
-    }
-
-    /// @inheritdoc IUnderlyingV2
-    function setUnderlying(string calldata newTicker, string calldata newName, AssetId calldata newAssetId)
-        external
-        override
-    {
-        _setUnderlying(newTicker, newName, newAssetId);
-    }
-
-    /// @inheritdoc IUnderlyingV2
-    function setUnderlyingTicker(string calldata newTicker) external override {
-        (, string memory name, AssetId memory id) = resolveUnderlying();
-        _setUnderlying(newTicker, name, id);
-    }
-
-    /// @inheritdoc IUnderlyingV2
-    function setUnderlyingName(string calldata newName) external override {
-        (string memory ticker,, AssetId memory id) = resolveUnderlying();
-        _setUnderlying(ticker, newName, id);
-    }
-
-    /// @inheritdoc IUnderlyingV2
-    function setUnderlyingAssetId(AssetId calldata newAssetId) external override {
-        (string memory ticker, string memory name,) = resolveUnderlying();
-        _setUnderlying(ticker, name, newAssetId);
-    }
-
-    /// The concrete domain's rule for a well formed asset id.
-    function assetIdWellFormed(AssetId memory id) internal view virtual returns (bool);
-
-    function _setUnderlying(string memory newTicker, string memory newName, AssetId memory newAssetId) internal {
-        _checkOwner();
-        if (!LibSecurity.tickerWellFormed(bytes(newTicker))) revert MalformedUnderlyingTicker(newTicker);
-        if (!LibSecurity.nameWellFormed(bytes(newName))) revert MalformedUnderlyingName(newName);
-        if (!assetIdWellFormed(newAssetId)) revert MalformedUnderlyingAssetId(newAssetId);
-
-        (string memory oldTicker, string memory oldName, AssetId memory oldAssetId) = resolveUnderlying();
-        emit UnderlyingSet(_msgSender(), oldTicker, oldName, oldAssetId, newTicker, newName, newAssetId);
-        LibSecurity.UnderlyingStorage storage underlyingStorage = LibSecurity.getStorage();
-        underlyingStorage.ticker = newTicker;
-        underlyingStorage.name = newName;
-        underlyingStorage.assetId = newAssetId;
-        underlyingStorage.timestamp = uint256(block.timestamp);
-    }
-
-    /// @return The override's `ticker`, `name` and `assetId` once set, else
-    /// the listing's.
-    function resolveUnderlying() internal view returns (string memory, string memory, AssetId memory) {
-        LibSecurity.UnderlyingStorage storage o = LibSecurity.getStorage();
-        if (o.timestamp > 0) {
-            return (o.ticker, o.name, o.assetId);
-        }
-        LibTokenConfig.TokenConfigStorage storage c = LibTokenConfig.getStorage();
-        return (c.listingTicker, c.listingName, c.assetId);
+        return rbac;
     }
 
     /// This vault's receipt from the pinned factory, deployed or, if anyone

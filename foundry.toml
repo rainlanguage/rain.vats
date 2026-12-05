@@ -10,11 +10,6 @@ evm_version = "cancun"
 bytecode_hash = "none"
 cbor_metadata = false
 
-fs_permissions = [{ access = "read", path = "test/fixture/wikidata-p946" }]
-
-# `LibSecurity.isinWellFormed` tests run the flake's `isin-oracle` through `vm.ffi`.
-ffi = true
-
 remappings = [
   # Third-party soldeer deps whose own source uses unversioned import
   # prefixes; bridge to their actual install location so transitive
@@ -34,7 +29,6 @@ forge-std = "1.17.0"
 "rain-metadata" = "0.1.46"
 "rain-math-fixedpoint" = "0.2.6"
 "rain-math-float" = "0.3.13"
-"rain-solmem" = "0.1.28"
 "rain-string" = "0.3.11"
 "rain-verify-interface" = "0.1.0"
 "solady" = "0.1.26"

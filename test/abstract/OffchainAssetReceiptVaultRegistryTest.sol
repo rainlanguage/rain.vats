@@ -13,12 +13,7 @@ import {
     OffchainAssetReceiptVault,
     OffchainAssetReceiptVaultConfigV3
 } from "../../src/abstract/OffchainAssetReceiptVault.sol";
-import {
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
-    OffchainAssetReceiptVaultConfigV4,
-    AssetId
-} from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+import {OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG} from "../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {
     OffchainAssetReceiptVaultRbacV1,
     OFFCHAIN_ASSET_RECEIPT_VAULT_RBAC_V1_VALUE_TYPE
@@ -48,8 +43,6 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
     address internal constant OWNER = address(uint160(uint256(keccak256("owner"))));
     bytes32 internal constant VAULT_BEACON_NAME = "st0x.vault-beacon.v1";
     bytes32 internal constant RECEIPT_BEACON_NAME = "st0x.receipt-beacon.v1";
-    bytes32 internal constant ISIN_KIND = keccak256("ISIN");
-    bytes32 internal constant US_REGION = keccak256("US");
     uint256 internal sAuthorizerCount;
 
     TestOffchainAssetReceipt internal immutable iReceiptImplementation;
@@ -149,56 +142,6 @@ abstract contract OffchainAssetReceiptVaultRegistryTest is Test {
         return OffchainAssetReceiptVault(
             payable(iFactory.registryBeaconProxy(
                     CONFIG_REGISTRY_ADDRESS, AUTHORITY, VAULT_BEACON_NAME, encodeConfig(vaultConfig), salt
-                ))
-        );
-    }
-
-    function isin(string memory id) internal pure returns (AssetId memory) {
-        return AssetId({kind: ISIN_KIND, id: id});
-    }
-
-    function assertAssetIdEq(AssetId memory actual, AssetId memory expected, string memory err) internal pure {
-        assertEq(actual.kind, expected.kind, err);
-        assertEq(actual.id, expected.id, err);
-    }
-
-    function configV4() internal pure returns (OffchainAssetReceiptVaultConfigV4 memory) {
-        OffchainAssetReceiptVaultConfigV3 memory v3 = config();
-        return OffchainAssetReceiptVaultConfigV4({
-            name: v3.name,
-            symbol: v3.symbol,
-            authority: v3.authority,
-            rbacName: v3.rbacName,
-            receiptBeaconName: v3.receiptBeaconName,
-            metadata: v3.metadata,
-            assetId: AssetId({kind: ISIN_KIND, id: "US88160R1014"}),
-            listingTicker: "TSLA",
-            listingName: "Tesla, Inc.",
-            region: US_REGION
-        });
-    }
-
-    function encodeConfigV4(OffchainAssetReceiptVaultConfigV4 memory vaultConfig) internal pure returns (bytes memory) {
-        return abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, vaultConfig);
-    }
-
-    function vaultOfV4(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
-        internal
-        view
-        returns (address)
-    {
-        return iFactory.predictRegistryBeaconProxyAddress(
-            CONFIG_REGISTRY_ADDRESS, AUTHORITY, VAULT_BEACON_NAME, encodeConfigV4(vaultConfig), salt
-        );
-    }
-
-    function deployV4(OffchainAssetReceiptVaultConfigV4 memory vaultConfig, bytes32 salt)
-        internal
-        returns (OffchainAssetReceiptVault)
-    {
-        return OffchainAssetReceiptVault(
-            payable(iFactory.registryBeaconProxy(
-                    CONFIG_REGISTRY_ADDRESS, AUTHORITY, VAULT_BEACON_NAME, encodeConfigV4(vaultConfig), salt
                 ))
         );
     }

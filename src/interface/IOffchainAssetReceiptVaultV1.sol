@@ -10,6 +10,10 @@ import {IAuthorizeV1} from "./IAuthorizeV1.sol";
 /// an earlier one instead of being misread.
 bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG = keccak256("OffchainAssetReceiptVaultConfigV3");
 
+/// @dev The version tag leading `initialize` data for
+/// `OffchainAssetReceiptVaultConfigV4`.
+bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG = keccak256("OffchainAssetReceiptVaultConfigV4");
+
 /// The config `OffchainAssetReceiptVault.initialize` takes after
 /// its version tag. Deployed through an open-salt factory, the tag and config
 /// are all part of the vault's address.
@@ -32,6 +36,19 @@ struct OffchainAssetReceiptVaultConfigV3 {
     bytes metadata;
 }
 
+/// `OffchainAssetReceiptVaultConfigV3` plus the concrete vault's domain config.
+/// @param domainConfig Passed to the concrete vault's `initializeDomain`.
+/// Committed to by the address.
+struct OffchainAssetReceiptVaultConfigV4 {
+    string name;
+    string symbol;
+    address authority;
+    bytes32 rbacName;
+    bytes32 receiptBeaconName;
+    bytes metadata;
+    bytes domainConfig;
+}
+
 /// @title IOffchainAssetReceiptVaultV1
 /// @notice The event and config of `OffchainAssetReceiptVault`,
 /// for decoders that do not need the concrete vault.
@@ -45,7 +62,7 @@ interface IOffchainAssetReceiptVaultV1 {
         address sender, OffchainAssetReceiptVaultConfigV3 config, address owner, IAuthorizeV1 authorizer
     );
 
-    /// As per `OffchainAssetReceiptVaultInitializedV3`, for V4 config.
+    /// As `OffchainAssetReceiptVaultInitializedV3`, for a V4 config.
     /// @param sender The msg sender initializing the contract.
     /// @param config The config it was initialized with.
     /// @param owner The owner the binding resolved to.
@@ -53,37 +70,4 @@ interface IOffchainAssetReceiptVaultV1 {
     event OffchainAssetReceiptVaultInitializedV4(
         address sender, OffchainAssetReceiptVaultConfigV4 config, address owner, IAuthorizeV1 authorizer
     );
-}
-
-/// @dev The version tag for `OffchainAssetReceiptVaultConfigV4` data.
-bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG = keccak256("OffchainAssetReceiptVaultConfigV4");
-
-struct AssetId {
-    bytes32 kind;
-    string id;
-}
-
-/// `OffchainAssetReceiptVaultConfigV3` plus the listing facts, which
-/// `initialize` validates and stores.
-/// @param name As per ERC20.
-/// @param symbol As per ERC20.
-/// @param authority As per `OffchainAssetReceiptVaultConfigV3`.
-/// @param rbacName As per `OffchainAssetReceiptVaultConfigV3`.
-/// @param receiptBeaconName As per `OffchainAssetReceiptVaultConfigV3`.
-/// @param metadata As per `OffchainAssetReceiptVaultConfigV3`.
-/// @param assetId The token's starting asset id.
-/// @param listingTicker The ticker at listing, e.g. "MSTR".
-/// @param listingName The issuer name at listing.
-/// @param region The listing region.
-struct OffchainAssetReceiptVaultConfigV4 {
-    string name;
-    string symbol;
-    address authority;
-    bytes32 rbacName;
-    bytes32 receiptBeaconName;
-    bytes metadata;
-    AssetId assetId;
-    string listingTicker;
-    string listingName;
-    bytes32 region;
 }
