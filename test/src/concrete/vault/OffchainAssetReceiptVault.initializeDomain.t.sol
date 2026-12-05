@@ -32,8 +32,11 @@ contract OffchainAssetReceiptVaultInitializeDomainTest is OffchainAssetReceiptVa
     function domainLogs(Vm.Log[] memory logs, address vault)
         internal
         pure
-        returns (uint256 domainCount, uint256 domainIndex, uint256 v4Index)
+        returns (uint256, uint256, uint256)
     {
+        uint256 domainCount = 0;
+        uint256 domainIndex = 0;
+        uint256 v4Index = 0;
         bool v4Seen = false;
         for (uint256 i = 0; i < logs.length; i++) {
             if (logs[i].emitter != vault || logs[i].topics.length == 0) {
@@ -50,6 +53,7 @@ contract OffchainAssetReceiptVaultInitializeDomainTest is OffchainAssetReceiptVa
                 v4Index = i;
             }
         }
+        return (domainCount, domainIndex, v4Index);
     }
 
     /// The hook gets exactly `domainConfig`, once, after the V4 event, with
