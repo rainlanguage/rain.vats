@@ -29,11 +29,7 @@ contract OffchainAssetReceiptVaultInitializeDomainTest is OffchainAssetReceiptVa
 
     /// The `DomainInitialized` and V4 events `vault` emitted, as indexes into
     /// `logs`, requiring at most one of each.
-    function domainLogs(Vm.Log[] memory logs, address vault)
-        internal
-        pure
-        returns (uint256, uint256, uint256)
-    {
+    function domainLogs(Vm.Log[] memory logs, address vault) internal pure returns (uint256, uint256, uint256) {
         uint256 domainCount = 0;
         uint256 domainIndex = 0;
         uint256 v4Index = 0;
