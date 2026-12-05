@@ -4,12 +4,12 @@ pragma solidity =0.8.25;
 
 import {OffchainAssetReceiptVaultRegistryTest} from "../../../abstract/OffchainAssetReceiptVaultRegistryTest.sol";
 import {OffchainAssetReceiptVault} from "../../../../src/abstract/OffchainAssetReceiptVault.sol";
-import {OffchainAssetReceiptVaultConfigV4} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
+import {OffchainAssetReceiptVaultConfigV4, AssetId} from "../../../../src/interface/IOffchainAssetReceiptVaultV1.sol";
 import {OffchainAssetReceiptVaultRbacV1} from "../../../../src/lib/LibOffchainAssetReceiptVaultRbac.sol";
 import {IUnderlyingV2} from "../../../../src/interface/IUnderlyingV2.sol";
 import {IAssetIdV1} from "../../../../src/interface/IAssetIdV1.sol";
 
-/// Which of the override and the listing values every ticker, name and ISIN
+/// Which of the override and the listing values every ticker, name and asset id
 /// read resolves to, for vaults behind the real beacon proxy.
 contract OffchainAssetReceiptVaultUnderlyingReadRuleTest is OffchainAssetReceiptVaultRegistryTest {
     string internal constant LISTING_TICKER = "NVDA";
@@ -39,18 +39,18 @@ contract OffchainAssetReceiptVaultUnderlyingReadRuleTest is OffchainAssetReceipt
     function setOverrideAt(OffchainAssetReceiptVault vault, uint256 timestamp) internal {
         vm.warp(timestamp);
         vm.prank(OWNER);
-        IUnderlyingV2(address(vault)).setUnderlying(OVERRIDE_TICKER, OVERRIDE_NAME, OVERRIDE_ISIN);
+        IUnderlyingV2(address(vault)).setUnderlying(OVERRIDE_TICKER, OVERRIDE_NAME, isin(OVERRIDE_ISIN));
     }
 
     function assertResolves(
         OffchainAssetReceiptVault vault,
         string memory ticker,
         string memory name,
-        string memory isin
+        string memory isinId
     ) internal view {
         assertEq(IUnderlyingV2(address(vault)).underlyingTicker(), ticker, "underlyingTicker");
         assertEq(IUnderlyingV2(address(vault)).underlyingName(), name, "underlyingName");
-        assertEq(IAssetIdV1(address(vault)).assetId(), isin, "assetId");
+        assertAssetIdEq(IAssetIdV1(address(vault)).assetId(), isin(isinId), "assetId");
     }
 
     function assertResolvesToOverride(OffchainAssetReceiptVault vault) internal view {
@@ -88,7 +88,7 @@ contract OffchainAssetReceiptVaultUnderlyingReadRuleTest is OffchainAssetReceipt
         OffchainAssetReceiptVault legacy = newLegacyVault();
         assertEq(IUnderlyingV2(address(legacy)).underlyingTicker(), "");
         assertEq(IUnderlyingV2(address(legacy)).underlyingName(), "");
-        assertEq(IAssetIdV1(address(legacy)).assetId(), "");
+        assertAssetIdEq(IAssetIdV1(address(legacy)).assetId(), AssetId({kind: bytes32(0), id: ""}), "assetId");
         assertEq(legacy.symbol(), config().symbol);
         assertEq(legacy.name(), config().name);
     }
