@@ -16,15 +16,16 @@ import {
     OffchainAssetReceiptVaultConfigV3,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OffchainAssetReceiptVaultConfigV4,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
+    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG,
+    AssetId,
+    AssetIdKind
 } from "../interface/IOffchainAssetReceiptVaultV1.sol";
-import {IUnderlyingAssetV1} from "../interface/IUnderlyingAssetV1.sol";
-import {LibUnderlyingAsset} from "../lib/LibUnderlyingAsset.sol";
-import {
-    MalformedUnderlyingTicker,
-    MalformedUnderlyingName,
-    MalformedUnderlyingIsin
-} from "../error/ErrUnderlyingAsset.sol";
+import {IUnderlyingV2} from "../interface/IUnderlyingV2.sol";
+import {IAssetIdV1} from "../interface/IAssetIdV1.sol";
+import {LibSecurity} from "../lib/LibSecurity.sol";
+import {LibTokenConfig} from "../lib/LibTokenConfig.sol";
+import {MalformedUnderlyingTicker, MalformedUnderlyingName, MalformedUnderlyingIsin} from "../error/ErrUnderlying.sol";
+import {MalformedAssetId, MalformedListingTicker, MalformedListingName} from "../error/ErrTokenConfig.sol";
 import {ICloneableV2} from "rain-factory-0.2.25/src/interface/ICloneableV2.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.25/src/interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "rain-factory-0.2.25/src/lib/LibICloneableFactoryV7.sol";
@@ -317,7 +318,8 @@ abstract contract OffchainAssetReceiptVault is
     ICertifiableV1,
     IAuthorizeV1,
     IOffchainAssetReceiptVaultV1,
-    IUnderlyingAssetV1,
+    IUnderlyingV2,
+    IAssetIdV1,
     ReceiptVault,
     OwnerFreezable
 {
@@ -473,9 +475,9 @@ abstract contract OffchainAssetReceiptVault is
                     rbacName: configV3.rbacName,
                     receiptBeaconName: configV3.receiptBeaconName,
                     metadata: configV3.metadata,
-                    underlyingTicker: "",
-                    underlyingName: "",
-                    underlyingIsin: ""
+                    assetId: AssetId({kind: AssetIdKind.ISIN, id: ""}),
+                    listingTicker: "",
+                    listingName: ""
                 })
             );
         } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
@@ -523,7 +525,7 @@ abstract contract OffchainAssetReceiptVault is
     ) private {
         if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
             emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, initialAdmin, selectedAuthorizer);
-            _setUnderlying(config.underlyingTicker, config.underlyingName, config.underlyingIsin);
+            initializeTokenConfig(config);
         } else {
             emit OffchainAssetReceiptVaultInitializedV3(
                 _msgSender(),
@@ -541,64 +543,87 @@ abstract contract OffchainAssetReceiptVault is
         }
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
+    function initializeTokenConfig(OffchainAssetReceiptVaultConfigV4 memory config) private {
+        if (!LibSecurity.isinWellFormed(config.assetId.id)) revert MalformedAssetId(config.assetId.id);
+        if (!LibSecurity.tickerWellFormed(bytes(config.listingTicker))) {
+            revert MalformedListingTicker(config.listingTicker);
+        }
+        if (!LibSecurity.nameWellFormed(bytes(config.listingName))) revert MalformedListingName(config.listingName);
+
+        LibTokenConfig.TokenConfigStorage storage tokenConfigStorage = LibTokenConfig.getStorage();
+        tokenConfigStorage.assetId = config.assetId;
+        tokenConfigStorage.listingTicker = config.listingTicker;
+        tokenConfigStorage.listingName = config.listingName;
+    }
+
+    /// @inheritdoc IUnderlyingV2
     function underlyingTicker() external view override returns (string memory) {
-        return LibUnderlyingAsset.getStorage().ticker;
+        (string memory ticker,,) = resolveUnderlying();
+        return ticker;
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
+    /// @inheritdoc IUnderlyingV2
     function underlyingName() external view override returns (string memory) {
-        return LibUnderlyingAsset.getStorage().name;
+        (, string memory name,) = resolveUnderlying();
+        return name;
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
-    function underlyingIsin() external view override returns (string memory) {
-        return LibUnderlyingAsset.getStorage().isin;
+    /// @inheritdoc IAssetIdV1
+    function assetId() external view override returns (string memory) {
+        (,, string memory isin) = resolveUnderlying();
+        return isin;
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
-    function underlyingTimestamp() external view override returns (uint256) {
-        return LibUnderlyingAsset.getStorage().timestamp;
-    }
-
-    /// @inheritdoc IUnderlyingAssetV1
+    /// @inheritdoc IUnderlyingV2
     function setUnderlying(string calldata newTicker, string calldata newName, string calldata newIsin)
         external
         override
-        onlyOwner
     {
         _setUnderlying(newTicker, newName, newIsin);
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
-    function setUnderlyingTicker(string calldata newTicker) external override onlyOwner {
-        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
-        _setUnderlying(newTicker, s.name, s.isin);
+    /// @inheritdoc IUnderlyingV2
+    function setUnderlyingTicker(string calldata newTicker) external override {
+        (, string memory name, string memory isin) = resolveUnderlying();
+        _setUnderlying(newTicker, name, isin);
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
-    function setUnderlyingName(string calldata newName) external override onlyOwner {
-        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
-        _setUnderlying(s.ticker, newName, s.isin);
+    /// @inheritdoc IUnderlyingV2
+    function setUnderlyingName(string calldata newName) external override {
+        (string memory ticker,, string memory isin) = resolveUnderlying();
+        _setUnderlying(ticker, newName, isin);
     }
 
-    /// @inheritdoc IUnderlyingAssetV1
-    function setUnderlyingIsin(string calldata newIsin) external override onlyOwner {
-        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
-        _setUnderlying(s.ticker, s.name, newIsin);
+    /// @inheritdoc IUnderlyingV2
+    function setUnderlyingIsin(string calldata newIsin) external override {
+        (string memory ticker, string memory name,) = resolveUnderlying();
+        _setUnderlying(ticker, name, newIsin);
     }
 
     function _setUnderlying(string memory newTicker, string memory newName, string memory newIsin) internal {
-        if (!LibUnderlyingAsset.tickerWellFormed(bytes(newTicker))) revert MalformedUnderlyingTicker(newTicker);
-        if (!LibUnderlyingAsset.nameWellFormed(bytes(newName))) revert MalformedUnderlyingName(newName);
-        if (!LibUnderlyingAsset.isinWellFormed(bytes(newIsin))) revert MalformedUnderlyingIsin(newIsin);
+        _checkOwner();
+        if (!LibSecurity.tickerWellFormed(bytes(newTicker))) revert MalformedUnderlyingTicker(newTicker);
+        if (!LibSecurity.nameWellFormed(bytes(newName))) revert MalformedUnderlyingName(newName);
+        if (!LibSecurity.isinWellFormed(newIsin)) revert MalformedUnderlyingIsin(newIsin);
 
-        LibUnderlyingAsset.UnderlyingAssetStorage storage s = LibUnderlyingAsset.getStorage();
-        emit UnderlyingSet(_msgSender(), s.ticker, s.name, s.isin, newTicker, newName, newIsin);
-        s.ticker = newTicker;
-        s.name = newName;
-        s.isin = newIsin;
-        s.timestamp = block.timestamp;
+        (string memory oldTicker, string memory oldName, string memory oldIsin) = resolveUnderlying();
+        emit UnderlyingSet(_msgSender(), oldTicker, oldName, oldIsin, newTicker, newName, newIsin);
+        LibSecurity.UnderlyingStorage storage underlyingStorage = LibSecurity.getStorage();
+        underlyingStorage.ticker = newTicker;
+        underlyingStorage.name = newName;
+        underlyingStorage.isin = newIsin;
+        underlyingStorage.timestamp = uint256(block.timestamp);
+    }
+
+    /// @return The override's `ticker`, `name` and `isin` once set, else the
+    /// listing's.
+    function resolveUnderlying() internal view returns (string memory, string memory, string memory) {
+        LibSecurity.UnderlyingStorage storage o = LibSecurity.getStorage();
+        if (o.timestamp > 0) {
+            return (o.ticker, o.name, o.isin);
+        }
+        LibTokenConfig.TokenConfigStorage storage c = LibTokenConfig.getStorage();
+        return (c.listingTicker, c.listingName, c.assetId.id);
     }
 
     /// This vault's receipt from the pinned factory, deployed or, if anyone
@@ -675,8 +700,7 @@ abstract contract OffchainAssetReceiptVault is
 
     /// @inheritdoc IERC165
     function supportsInterface(bytes4 interfaceId) public view virtual override returns (bool) {
-        return interfaceId == type(IAuthorizeV1).interfaceId || interfaceId == type(IUnderlyingAssetV1).interfaceId
-            || super.supportsInterface(interfaceId);
+        return interfaceId == type(IAuthorizeV1).interfaceId || super.supportsInterface(interfaceId);
     }
 
     /// @inheritdoc IAuthorizableV1

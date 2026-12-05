@@ -58,7 +58,17 @@ interface IOffchainAssetReceiptVaultV1 {
 /// @dev The version tag for `OffchainAssetReceiptVaultConfigV4` data.
 bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG = keccak256("OffchainAssetReceiptVaultConfigV4");
 
-/// `OffchainAssetReceiptVaultConfigV3` plus the underlying asset, which
+/// @dev Append only: init data and storage hold the ordinal.
+enum AssetIdKind {
+    ISIN
+}
+
+struct AssetId {
+    AssetIdKind kind;
+    string id;
+}
+
+/// `OffchainAssetReceiptVaultConfigV3` plus the listing facts, which
 /// `initialize` validates and stores.
 /// @param name As per ERC20.
 /// @param symbol As per ERC20.
@@ -66,9 +76,9 @@ bytes32 constant OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG = keccak256("Offchai
 /// @param rbacName As per `OffchainAssetReceiptVaultConfigV3`.
 /// @param receiptBeaconName As per `OffchainAssetReceiptVaultConfigV3`.
 /// @param metadata As per `OffchainAssetReceiptVaultConfigV3`.
-/// @param underlyingTicker The underlying ticker.
-/// @param underlyingName The underlying asset's name.
-/// @param underlyingIsin The underlying asset's ISIN.
+/// @param assetId The token's starting asset id.
+/// @param listingTicker The ticker at listing, e.g. "MSTR".
+/// @param listingName The issuer name at listing.
 struct OffchainAssetReceiptVaultConfigV4 {
     string name;
     string symbol;
@@ -76,7 +86,7 @@ struct OffchainAssetReceiptVaultConfigV4 {
     bytes32 rbacName;
     bytes32 receiptBeaconName;
     bytes metadata;
-    string underlyingTicker;
-    string underlyingName;
-    string underlyingIsin;
+    AssetId assetId;
+    string listingTicker;
+    string listingName;
 }
