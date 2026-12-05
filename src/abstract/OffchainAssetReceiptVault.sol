@@ -13,8 +13,6 @@ import {ZeroInitialAdmin} from "../concrete/authorize/OffchainAssetReceiptVaultA
 import {OwnerFreezable} from "./OwnerFreezable.sol";
 import {
     IOffchainAssetReceiptVaultV1,
-    OffchainAssetReceiptVaultConfigV3,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG,
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
 } from "../interface/IOffchainAssetReceiptVaultV1.sol";
@@ -48,15 +46,17 @@ error IncompatibleAuthorizer();
 /// Thrown when `receiptBeaconName` resolves to address zero.
 error ZeroReceiptBeacon();
 
-/// Thrown when `initialize` data is not the canonical ABI encoding of the
-/// version tag and its config.
+/// Thrown when `initialize` data is not the canonical ABI encoding of
+/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG` and its config.
 error NonCanonicalConfig();
 
 /// Thrown when `initialize` data does not lead with
-/// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG` or
 /// `OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG`.
 /// @param version The leading word, or zero for data shorter than a word.
 error UnknownConfigVersion(bytes32 version);
+
+/// Thrown when the `initialize` config's `domainConfig` is empty.
+error EmptyDomainConfig();
 
 /// Thrown when initializing outside a beacon proxy.
 error VaultNotBeaconProxy();
@@ -393,47 +393,34 @@ abstract contract OffchainAssetReceiptVault is
     /// vault beacon is part of the vault's address, so only the pinned beacon
     /// matters.
     ///
-    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG, config)`
-    /// or `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`. A V4
-    /// config's `domainConfig` is passed to `initializeDomain` last.
+    /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
+    /// `config.domainConfig` MUST NOT be empty and is passed to
+    /// `initializeDomain` last.
     /// @inheritdoc ICloneableV2
     function initialize(bytes memory data) public virtual override initializer returns (bytes32) {
         if (data.length < 0x20) {
             revert UnknownConfigVersion(bytes32(0));
         }
         bytes32 version = abi.decode(data, (bytes32));
-        if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V3_TAG) {
-            (, OffchainAssetReceiptVaultConfigV3 memory config) =
-                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
-            checkCanonical(abi.encode(version, config), data);
-            OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(config);
-            // slither-disable-next-line reentrancy-events
-            emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, rbac.authorizer);
-        } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
-            (, OffchainAssetReceiptVaultConfigV4 memory config) =
-                abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
-            checkCanonical(abi.encode(version, config), data);
-            OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(
-                OffchainAssetReceiptVaultConfigV3({
-                    name: config.name,
-                    symbol: config.symbol,
-                    authority: config.authority,
-                    rbacName: config.rbacName,
-                    receiptBeaconName: config.receiptBeaconName,
-                    metadata: config.metadata
-                })
-            );
-            // slither-disable-next-line reentrancy-events
-            emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, rbac.owner, rbac.authorizer);
-            initializeDomain(config.domainConfig);
-        } else {
+        if (version != OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
             revert UnknownConfigVersion(version);
         }
+        (, OffchainAssetReceiptVaultConfigV4 memory config) =
+            abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV4));
+        checkCanonical(abi.encode(version, config), data);
+        if (config.domainConfig.length == 0) {
+            revert EmptyDomainConfig();
+        }
+        OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(config);
+        // slither-disable-next-line reentrancy-events
+        emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, rbac.owner, rbac.authorizer);
+        initializeDomain(config.domainConfig);
 
         return ICLONEABLE_V2_SUCCESS;
     }
 
-    /// The concrete vault's initialization from a V4 config's `domainConfig`.
+    /// The concrete vault's initialization from the config's non-empty
+    /// `domainConfig`.
     function initializeDomain(bytes memory domainConfig) internal virtual;
 
     /// `abi.decode` ignores trailing bytes and accepts non-canonical offsets,
@@ -445,7 +432,7 @@ abstract contract OffchainAssetReceiptVault is
         }
     }
 
-    function initializeVault(OffchainAssetReceiptVaultConfigV3 memory config)
+    function initializeVault(OffchainAssetReceiptVaultConfigV4 memory config)
         private
         returns (OffchainAssetReceiptVaultRbacV1 memory)
     {
