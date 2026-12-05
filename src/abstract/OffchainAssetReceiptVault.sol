@@ -407,6 +407,7 @@ abstract contract OffchainAssetReceiptVault is
                 abi.decode(data, (bytes32, OffchainAssetReceiptVaultConfigV3));
             checkCanonical(abi.encode(version, config), data);
             OffchainAssetReceiptVaultRbacV1 memory rbac = initializeVault(config);
+            // slither-disable-next-line reentrancy-events
             emit OffchainAssetReceiptVaultInitializedV3(_msgSender(), config, rbac.owner, rbac.authorizer);
         } else if (version == OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG) {
             (, OffchainAssetReceiptVaultConfigV4 memory config) =
@@ -422,6 +423,7 @@ abstract contract OffchainAssetReceiptVault is
                     metadata: config.metadata
                 })
             );
+            // slither-disable-next-line reentrancy-events
             emit OffchainAssetReceiptVaultInitializedV4(_msgSender(), config, rbac.owner, rbac.authorizer);
             initializeDomain(config.domainConfig);
         } else {
