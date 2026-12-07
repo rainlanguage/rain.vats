@@ -20,10 +20,10 @@ import {
 } from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {
     DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS
-} from "rain-deploy-0.1.50/src/generated/candidate/ConfigRegistry.sol";
+} from "rain-deploy-0.1.53/src/generated/candidate/ConfigRegistry.sol";
 import {
     DEPLOYED_ADDRESS as CLONE_FACTORY_ADDRESS
-} from "rain-factory-deploy-0.2.18/src/generated/candidate/CloneFactory.sol";
+} from "rain-factory-deploy-0.2.19/src/generated/candidate/CloneFactory.sol";
 import {OffchainAssetReceiptVaultRbacV1} from "../../../../src/lib/LibOffchainAssetReceiptVaultRbac.sol";
 import {IAuthorizeV1} from "../../../../src/interface/IAuthorizeV1.sol";
 import {DomainRecordingOffchainAssetReceiptVault} from "../../../concrete/DomainRecordingOffchainAssetReceiptVault.sol";
