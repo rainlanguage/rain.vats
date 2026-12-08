@@ -1,10 +1,10 @@
 @openzeppelin-contracts-5.7.0/=dependencies/@openzeppelin-contracts-5.7.0/
 @openzeppelin-contracts-upgradeable-5.7.0/=dependencies/@openzeppelin-contracts-upgradeable-5.7.0/
 forge-std-1.17.0/=dependencies/forge-std-1.17.0/
-rain-deploy-0.1.54/=dependencies/rain-deploy-0.1.54/
+rain-deploy-0.1.56/=dependencies/rain-deploy-0.1.56/
 rain-extrospection-0.1.33/=dependencies/rain-extrospection-0.1.33/
-rain-factory-0.2.31/=dependencies/rain-factory-0.2.31/
-rain-factory-deploy-0.2.20/=dependencies/rain-factory-deploy-0.2.20/
+rain-factory-0.2.32/=dependencies/rain-factory-0.2.32/
+rain-factory-deploy-0.2.21/=dependencies/rain-factory-deploy-0.2.21/
 rain-math-fixedpoint-0.2.6/=dependencies/rain-math-fixedpoint-0.2.6/
 rain-math-float-0.3.13/=dependencies/rain-math-float-0.3.13/
 rain-metadata-0.1.46/=dependencies/rain-metadata-0.1.46/
