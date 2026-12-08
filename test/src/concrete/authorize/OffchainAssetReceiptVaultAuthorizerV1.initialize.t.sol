@@ -10,13 +10,13 @@ import {
     OFFCHAIN_ASSET_RECEIPT_VAULT_AUTHORIZER_V1_CONFIG_V2_TAG,
     UnknownAuthorizerConfigVersion,
     NonCanonicalAuthorizerConfig,
-    NonCanonicalInitialAdmin,
     CERTIFY_ADMIN,
     CONFISCATE_SHARES_ADMIN,
     CONFISCATE_RECEIPT_ADMIN,
     DEPOSIT_ADMIN,
     WITHDRAW_ADMIN
 } from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
+import {NonCanonicalInitialAdmin} from "../../../../src/lib/LibOffchainAssetReceiptVaultInitialAdmin.sol";
 import {TestCloneFactory} from "rain-factory-0.2.30/src/test/TestCloneFactory.sol";
 import {Initializable} from "@openzeppelin-contracts-upgradeable-5.7.0/proxy/utils/Initializable.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.53/src/interface/IConfigRegistryV5.sol";
