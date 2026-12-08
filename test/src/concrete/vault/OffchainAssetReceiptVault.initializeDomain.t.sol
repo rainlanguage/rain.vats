@@ -18,9 +18,7 @@ import {
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
 } from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
-import {
-    DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS
-} from "rain-deploy-0.1.53/src/generated/0_1_29/ConfigRegistry.sol";
+import {DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS} from "rain-deploy-0.1.53/src/generated/0_1_29/ConfigRegistry.sol";
 import {
     DEPLOYED_ADDRESS as CLONE_FACTORY_ADDRESS
 } from "rain-factory-deploy-0.2.19/src/generated/0_2_5/CloneFactory.sol";
