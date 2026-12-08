@@ -9,10 +9,8 @@ import {OffchainAssetReceiptVault} from "../../../../src/abstract/OffchainAssetR
 import {OffchainAssetReceiptVaultConfigV4} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {OffchainAssetReceiptVaultRbacV1} from "../../../../src/lib/LibOffchainAssetReceiptVaultRbac.sol";
 import {IAuthorizeV1} from "../../../../src/interface/IAuthorizeV1.sol";
-import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "rain-factory-0.2.30/src/generated/RegistryBeaconProxy.sol";
-import {
-    DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS
-} from "rain-deploy-0.1.53/src/generated/candidate/ConfigRegistry.sol";
+import {REGISTRY_BEACON_PROXY_CREATION_CODE} from "rain-factory-0.2.31/src/generated/RegistryBeaconProxy.sol";
+import {DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS} from "rain-deploy-0.1.54/src/generated/0_1_54/ConfigRegistry.sol";
 
 /// What one chain deployed.
 struct ChainDeployment {
