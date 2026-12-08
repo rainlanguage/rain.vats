@@ -20,6 +20,10 @@ import {
 } from "../../abstract/OffchainAssetReceiptVault.sol";
 import {IERC165} from "@openzeppelin-contracts-5.7.0/utils/introspection/IERC165.sol";
 import {LibConfigRegistry} from "rain-deploy-0.1.53/src/lib/LibConfigRegistry.sol";
+import {
+    INITIAL_ADMIN_VALUE_TYPE_HASH,
+    LibOffchainAssetReceiptVaultInitialAdmin
+} from "../../lib/LibOffchainAssetReceiptVaultInitialAdmin.sol";
 
 /// Thrown when the admin is address zero.
 error ZeroInitialAdmin();
@@ -32,12 +36,6 @@ error UnknownAuthorizerConfigVersion(bytes32 version);
 /// Thrown when `initialize` data is not the canonical ABI encoding of the
 /// version tag and `OffchainAssetReceiptVaultAuthorizerV1ConfigV2`.
 error NonCanonicalAuthorizerConfig();
-
-/// Thrown when the initial admin binding is not the canonical ABI encoding of
-/// an address.
-/// @param authority The authority the binding was resolved under.
-/// @param name The name the binding was resolved from.
-error NonCanonicalInitialAdmin(address authority, bytes32 name);
 
 /// Thrown when a transfer is attempted by an unpriviledged account during system
 /// freeze due to certification lapse.
@@ -55,9 +53,6 @@ bytes32 constant CONFISCATE_RECEIPT_ADMIN = keccak256("CONFISCATE_RECEIPT_ADMIN"
 bytes32 constant DEPOSIT_ADMIN = keccak256("DEPOSIT_ADMIN");
 /// @dev Rolename for withdraw admins.
 bytes32 constant WITHDRAW_ADMIN = keccak256("WITHDRAW_ADMIN");
-
-/// @dev The `ConfigRegistry` value type the initial admin is bound as.
-bytes32 constant INITIAL_ADMIN_VALUE_TYPE_HASH = keccak256("address");
 
 /// @dev The version tag leading `OffchainAssetReceiptVaultAuthorizerV1`
 /// `initialize` data: `abi.encode(TAG, config)`. An implementation rejects a
@@ -119,13 +114,8 @@ contract OffchainAssetReceiptVaultAuthorizerV1 is IAuthorizeV1, ICloneableV2, Ac
         //slither-disable-next-line unused-return
         (bytes memory adminValue,) =
             LibConfigRegistry.resolve(authority, initialAdminName, INITIAL_ADMIN_VALUE_TYPE_HASH);
-        if (adminValue.length != 0x20) {
-            revert NonCanonicalInitialAdmin(authority, initialAdminName);
-        }
-        if (abi.decode(adminValue, (uint256)) >> 160 != 0) {
-            revert NonCanonicalInitialAdmin(authority, initialAdminName);
-        }
-        address initialAdmin = abi.decode(adminValue, (address));
+        address initialAdmin =
+            LibOffchainAssetReceiptVaultInitialAdmin.decodeCanonical(authority, initialAdminName, adminValue);
 
         return _initialize(OffchainAssetReceiptVaultAuthorizerV1Config({initialAdmin: initialAdmin}));
     }
