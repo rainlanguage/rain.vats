@@ -6,7 +6,7 @@ import {ICloneableFactoryV7} from "rain-factory-0.2.30/src/interface/ICloneableF
 import {
     DEPLOYED_ADDRESS as CLONE_FACTORY_ADDRESS,
     RUNTIME_CODE as CLONE_FACTORY_RUNTIME_CODE
-} from "rain-factory-deploy-0.2.19/src/generated/candidate/CloneFactory.sol";
+} from "rain-factory-deploy-0.2.19/src/generated/0_2_5/CloneFactory.sol";
 import {TestOffchainAssetReceiptVault} from "../concrete/TestOffchainAssetReceiptVault.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {OffchainAssetReceiptVault} from "../../src/abstract/OffchainAssetReceiptVault.sol";
@@ -31,7 +31,7 @@ import {IConfigRegistryV5} from "rain-deploy-0.1.53/src/interface/IConfigRegistr
 import {
     DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS,
     RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE
-} from "rain-deploy-0.1.53/src/generated/candidate/ConfigRegistry.sol";
+} from "rain-deploy-0.1.53/src/generated/0_1_29/ConfigRegistry.sol";
 import {TestCloneFactory} from "rain-factory-0.2.30/src/test/TestCloneFactory.sol";
 
 /// Shared fixture: the pinned `ConfigRegistry` runtime code at its pinned

@@ -49,10 +49,10 @@ import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.19/src/lib/LibClone
 import {ICloneableFactoryV7} from "rain-factory-0.2.30/src/interface/ICloneableFactoryV7.sol";
 import {
     DEPLOYED_ADDRESS as CLONE_FACTORY_ADDRESS
-} from "rain-factory-deploy-0.2.19/src/generated/candidate/CloneFactory.sol";
+} from "rain-factory-deploy-0.2.19/src/generated/0_2_5/CloneFactory.sol";
 import {
     DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS
-} from "rain-deploy-0.1.53/src/generated/candidate/ConfigRegistry.sol";
+} from "rain-deploy-0.1.53/src/generated/0_1_29/ConfigRegistry.sol";
 
 contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceiptVaultRegistryTest {
     function testInitializeWiresRolesFromRegistry() external {
