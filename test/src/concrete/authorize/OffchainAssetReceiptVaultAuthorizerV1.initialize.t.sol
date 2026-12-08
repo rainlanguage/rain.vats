@@ -17,7 +17,7 @@ import {
     WITHDRAW_ADMIN
 } from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {NonCanonicalInitialAdmin} from "../../../../src/lib/LibOffchainAssetReceiptVaultInitialAdmin.sol";
-import {TestCloneFactory} from "rain-factory-0.2.32/src/test/TestCloneFactory.sol";
+import {TestCloneFactory} from "rain-factory-0.2.33/src/test/TestCloneFactory.sol";
 import {Initializable} from "@openzeppelin-contracts-upgradeable-5.7.0/proxy/utils/Initializable.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.56/src/interface/IConfigRegistryV5.sol";
 import {LibConfigRegistry} from "rain-deploy-0.1.56/src/lib/LibConfigRegistry.sol";

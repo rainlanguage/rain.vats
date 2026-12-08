@@ -21,7 +21,7 @@ import {
 import {DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS} from "rain-deploy-0.1.56/src/generated/0_1_56/ConfigRegistry.sol";
 import {
     DEPLOYED_ADDRESS as CLONE_FACTORY_ADDRESS
-} from "rain-factory-deploy-0.2.21/src/generated/0_2_21/CloneFactory.sol";
+} from "rain-factory-deploy-0.2.22/src/generated/0_2_21/CloneFactory.sol";
 import {OffchainAssetReceiptVaultRbacV1} from "../../../../src/lib/LibOffchainAssetReceiptVaultRbac.sol";
 import {IAuthorizeV1} from "../../../../src/interface/IAuthorizeV1.sol";
 import {DomainRecordingOffchainAssetReceiptVault} from "../../../concrete/DomainRecordingOffchainAssetReceiptVault.sol";
