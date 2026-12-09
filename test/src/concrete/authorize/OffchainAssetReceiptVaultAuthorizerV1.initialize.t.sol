@@ -21,7 +21,7 @@ import {TestCloneFactory} from "rain-factory-0.2.34/src/test/TestCloneFactory.so
 import {Initializable} from "@openzeppelin-contracts-upgradeable-5.7.0/proxy/utils/Initializable.sol";
 import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistryV5.sol";
 import {LibConfigRegistry} from "rain-deploy-0.1.57/src/lib/LibConfigRegistry.sol";
-import {LibConfigRegistryDeploy} from "rain-deploy-0.1.57/src/lib/LibConfigRegistryDeploy.sol";
+import {LibConfigRegistryDeploy} from "rain-deploy-0.1.57/src/generated/LibConfigRegistryDeploy.sol";
 
 contract OffchainAssetReceiptVaultAuthorizerV1InitializeTest is OffchainAssetReceiptVaultTest {
     bytes32 internal constant ADMIN_NAME = keccak256("authorizer-initial-admin");

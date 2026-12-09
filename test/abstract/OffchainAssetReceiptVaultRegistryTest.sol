@@ -31,7 +31,7 @@ import {IConfigRegistryV5} from "rain-deploy-0.1.57/src/interface/IConfigRegistr
 import {
     DEPLOYED_ADDRESS as CONFIG_REGISTRY_ADDRESS,
     RUNTIME_CODE as CONFIG_REGISTRY_RUNTIME_CODE
-} from "rain-deploy-0.1.57/src/generated/ConfigRegistry.sol";
+} from "rain-deploy-0.1.57/src/generated/0_1_57/ConfigRegistry.sol";
 import {TestCloneFactory} from "rain-factory-0.2.34/src/test/TestCloneFactory.sol";
 
 /// Shared fixture: the pinned `ConfigRegistry` runtime code at its pinned
