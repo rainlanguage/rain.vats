@@ -42,10 +42,10 @@ integrity = "1dcebdbcf3621ff7ac658872ed4a0a0d43661a2f4006db3b13cc5e6ba95e6b85"
 
 [[dependencies]]
 name = "rain-factory-deploy"
-version = "0.2.22"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-factory-deploy/0_2_22_08-12-2026_23:15:20_rain.factory.zip"
-checksum = "0bd1d54078c4b0049406165b01fc4472fde11a1b77daf2726fe15945ba4ddbc1"
-integrity = "023e77ba1754119c7c467f71e2dcba5ce59d5d7e5c66c881c45a8b21a4bcc2b0"
+version = "0.2.23"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-factory-deploy/0_2_23_10-12-2026_04:53:00_rain.factory.zip"
+checksum = "124ec72b63711c47586132a45a9d790bc36f8da40597490e018e59520ef531a2"
+integrity = "72a7943919253c098054d8447c8cffc3c8de9f94a8aebd13f7f73e3d6638071f"
 
 [[dependencies]]
 name = "rain-math-fixedpoint"

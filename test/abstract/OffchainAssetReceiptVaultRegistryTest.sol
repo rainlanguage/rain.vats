@@ -6,7 +6,7 @@ import {ICloneableFactoryV7} from "rain-factory-0.2.34/src/interface/ICloneableF
 import {
     DEPLOYED_ADDRESS as CLONE_FACTORY_ADDRESS,
     RUNTIME_CODE as CLONE_FACTORY_RUNTIME_CODE
-} from "rain-factory-deploy-0.2.22/src/generated/0_2_21/CloneFactory.sol";
+} from "rain-factory-deploy-0.2.23/src/generated/0_2_21/CloneFactory.sol";
 import {TestOffchainAssetReceiptVault} from "../concrete/TestOffchainAssetReceiptVault.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {OffchainAssetReceiptVault} from "../../src/abstract/OffchainAssetReceiptVault.sol";
