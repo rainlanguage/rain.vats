@@ -21,10 +21,10 @@ integrity = "fa706c8a7caf3426c90f75e6aafa3224b0a6c899b490800cf6944e4ec42f9344"
 
 [[dependencies]]
 name = "rain-deploy"
-version = "0.1.58"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-deploy/0_1_58_12-12-2026_17:39:49_rain.zip"
-checksum = "58382d4a8eb7b996026ca46de93ad1ec9303f10dba0df017a39d24f96886c323"
-integrity = "61a5f3a08b0c9ac562f8da8e470cccae903714d452f59efcb5360b586eee0e29"
+version = "0.1.60"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-deploy/0_1_60_14-12-2026_06:01:22_rain.zip"
+checksum = "8b41e90bc8b80bf5cd5a3d263c137e6d07bbbe37e8e7d820278987bf46abc8f2"
+integrity = "c2880101a853a7af38c32c78c926ddb4f434514c22742b1394470aebf027af81"
 
 [[dependencies]]
 name = "rain-extrospection"
@@ -35,17 +35,17 @@ integrity = "cc5984c67cf1b096bb4b8337b8b65e8604646c676d063cad791ab69106272b3b"
 
 [[dependencies]]
 name = "rain-factory"
-version = "0.2.35"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-factory/0_2_35_12-12-2026_18:27:21_rain.zip"
-checksum = "ce371a28a4369aea7e0ab64f65bbac63695bee71c04c311e477a9f0e2756dce2"
-integrity = "145a20ac50face8ef4b96fd799c74e825644085989a99dd1304b4f7f7a0339ed"
+version = "0.2.37"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-factory/0_2_37_14-12-2026_07:56:47_rain.zip"
+checksum = "89a21fb66bf487f5bc19bc0e7b5382c28b0e74688fa0ace4d64a9b35fc0e3575"
+integrity = "a6cbc02bddb2906e5e21607fb1fa3983d6db1d4482a7cd666675c31fa3c52db1"
 
 [[dependencies]]
 name = "rain-factory-deploy"
-version = "0.2.25"
-url = "https://soldeer-revisions.s3.amazonaws.com/rain-factory-deploy/0_2_25_12-12-2026_18:37:02_rain.factory.zip"
-checksum = "e162223863d4bcbb67b805ea50a580f25716901d9bdd7bdfbef5c1d85ffae0eb"
-integrity = "6a3868e74d2e84d3dc04f380fe5fd5ff528fc03f7aac5e7b1522b85fb435a19e"
+version = "0.2.26"
+url = "https://soldeer-revisions.s3.amazonaws.com/rain-factory-deploy/0_2_26_14-12-2026_12:51:04_rain.factory.zip"
+checksum = "0eb4313dfe05eb1e87e7ce7e3594907e2c63ee17bc6513cbef20b56f1271c7e3"
+integrity = "714e3db548e3e7e8ee9b583b2db3fcb65855693f7cd31f08c239fd5e2ab766e2"
 
 [[dependencies]]
 name = "rain-math-fixedpoint"
