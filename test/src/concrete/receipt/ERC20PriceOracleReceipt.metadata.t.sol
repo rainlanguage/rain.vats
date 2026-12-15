@@ -12,12 +12,12 @@ import {
 } from "rain-math-fixedpoint-0.2.6/src/lib/LibFixedPointDecimalArithmeticOpenZeppelin.sol";
 import {FIXED_POINT_ONE} from "rain-math-fixedpoint-0.2.6/src/lib/FixedPointDecimalConstants.sol";
 import {ZeroReceiptId} from "src/error/ErrReceipt.sol";
-import {LibConformString} from "rain-string-0.3.11/src/lib/mut/LibConformString.sol";
+import {LibConformString} from "rain-string-0.3.12/src/lib/mut/LibConformString.sol";
 import {
     CMASK_QUOTATION_MARK,
     CMASK_PRINTABLE,
     CMASK_BACKSLASH
-} from "rain-string-0.3.11/src/lib/parse/LibParseCMask.sol";
+} from "rain-string-0.3.12/src/lib/parse/LibParseCMask.sol";
 import {IERC20Metadata} from "@openzeppelin-contracts-5.7.0/token/ERC20/extensions/IERC20Metadata.sol";
 import {MutableMetadataReceipt} from "test/concrete/MutableMetadataReceipt.sol";
 
