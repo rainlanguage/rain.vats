@@ -202,9 +202,12 @@ contract OffchainAssetReceiptVaultAuthorizerV1Test is OffchainAssetReceiptVaultT
         );
     }
 
-    function setRestricted(OffchainAssetReceiptVaultAuthorizerV1 authorizer, address admin, address account, bool restricted)
-        internal
-    {
+    function setRestricted(
+        OffchainAssetReceiptVaultAuthorizerV1 authorizer,
+        address admin,
+        address account,
+        bool restricted
+    ) internal {
         vm.startPrank(admin);
         authorizer.grantRole(RESTRICT_TRANSFER, admin);
         authorizer.setTransferRestricted(account, restricted);
@@ -391,7 +394,9 @@ contract OffchainAssetReceiptVaultAuthorizerV1Test is OffchainAssetReceiptVaultT
 
         vm.startPrank(sender);
         vm.expectRevert(abi.encodeWithSelector(TransferRestricted.selector, from, to));
-        authorizer.authorize(user, TRANSFER_SHARES, sharesTransferData(from, to, amounts.length, isCertificationExpired));
+        authorizer.authorize(
+            user, TRANSFER_SHARES, sharesTransferData(from, to, amounts.length, isCertificationExpired)
+        );
         vm.expectRevert(abi.encodeWithSelector(TransferRestricted.selector, from, to));
         authorizer.authorize(
             user, TRANSFER_RECEIPT, receiptTransferData(from, to, ids, amounts, isCertificationExpired)
@@ -404,7 +409,9 @@ contract OffchainAssetReceiptVaultAuthorizerV1Test is OffchainAssetReceiptVaultT
         if (isCertificationExpired) {
             vm.expectRevert(abi.encodeWithSelector(CertificationExpired.selector, from, to));
         }
-        authorizer.authorize(user, TRANSFER_SHARES, sharesTransferData(from, to, amounts.length, isCertificationExpired));
+        authorizer.authorize(
+            user, TRANSFER_SHARES, sharesTransferData(from, to, amounts.length, isCertificationExpired)
+        );
         if (isCertificationExpired) {
             vm.expectRevert(abi.encodeWithSelector(CertificationExpired.selector, from, to));
         }
@@ -492,9 +499,7 @@ contract OffchainAssetReceiptVaultAuthorizerV1Test is OffchainAssetReceiptVaultT
 
         vm.startPrank(sender);
         vm.expectRevert(abi.encodeWithSelector(TransferRestricted.selector, address(0), account));
-        authorizer.authorize(
-            user, TRANSFER_SHARES, sharesTransferData(address(0), account, 1, isCertificationExpired)
-        );
+        authorizer.authorize(user, TRANSFER_SHARES, sharesTransferData(address(0), account, 1, isCertificationExpired));
         vm.expectRevert(abi.encodeWithSelector(TransferRestricted.selector, account, address(0)));
         authorizer.authorize(
             user, TRANSFER_RECEIPT, receiptTransferData(account, address(0), ids, amounts, isCertificationExpired)
@@ -514,7 +519,9 @@ contract OffchainAssetReceiptVaultAuthorizerV1Test is OffchainAssetReceiptVaultT
         uint256[] memory amounts,
         bool isCertificationExpired
     ) internal {
-        checkRestrictedMintBurnWithoutRole(authorizer, initialAdmin, sender, user, account, ids, amounts, isCertificationExpired);
+        checkRestrictedMintBurnWithoutRole(
+            authorizer, initialAdmin, sender, user, account, ids, amounts, isCertificationExpired
+        );
 
         grant(authorizer, initialAdmin, DEPOSIT, account);
 

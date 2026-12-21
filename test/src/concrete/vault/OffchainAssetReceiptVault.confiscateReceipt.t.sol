@@ -11,7 +11,10 @@ import {
 import {OffchainAssetReceiptVaultTest, Vm} from "test/abstract/OffchainAssetReceiptVaultTest.sol";
 import {Receipt as ReceiptContract} from "src/concrete/receipt/Receipt.sol";
 import {LibUniqueAddressesGenerator} from "../../../lib/LibUniqueAddressesGenerator.sol";
-import {OffchainAssetReceiptVaultAuthorizerV1} from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
+import {
+    OffchainAssetReceiptVaultAuthorizerV1,
+    ConfiscateeNotRestricted
+} from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {Math} from "@openzeppelin-contracts-5.7.0/utils/math/Math.sol";
 
 contract ConfiscateReceiptTest is OffchainAssetReceiptVaultTest {
@@ -134,5 +137,77 @@ contract ConfiscateReceiptTest is OffchainAssetReceiptVaultTest {
         restrictTransfer(vault, alice, alice);
         checkConfiscateReceipt(vault, getReceipt(logs), alice, bob, 1, targetAmount, data);
         vm.stopPrank();
+    }
+
+    function setUpConfiscateReceipt(address alice, address bob, uint256 assets, bool isCertificationExpired)
+        internal
+        returns (OffchainAssetReceiptVault vault, ReceiptContract receipt)
+    {
+        vm.warp(1000);
+        vm.recordLogs();
+        vault = createVault(alice, "foo", "bar");
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        receipt = getReceipt(logs);
+
+        vm.startPrank(alice);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CONFISCATE_RECEIPT, bob);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(DEPOSIT, alice);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CERTIFY, alice);
+        vault.certify(2000, false, "");
+        if (assets > 0) {
+            vault.deposit(assets, alice, 0, "");
+        }
+        vm.stopPrank();
+
+        if (isCertificationExpired) {
+            vm.warp(3000);
+        }
+    }
+
+    /// A `CONFISCATE_RECEIPT` holder alone cannot take receipts from a holder
+    /// in good standing, certified or not, at any balance including zero.
+    function testConfiscateReceiptUnrestrictedReverts(
+        uint256 aliceSeed,
+        uint256 bobSeed,
+        uint256 assets,
+        uint256 targetAmount,
+        bool isCertificationExpired
+    ) external {
+        (address alice, address bob) = LibUniqueAddressesGenerator.generateUniqueAddresses(vm, aliceSeed, bobSeed);
+        assets = bound(assets, 0, type(uint128).max);
+        targetAmount = bound(targetAmount, 1, type(uint256).max);
+        (OffchainAssetReceiptVault vault, ReceiptContract receipt) =
+            setUpConfiscateReceipt(alice, bob, assets, isCertificationExpired);
+
+        vm.prank(bob);
+        vm.expectRevert(abi.encodeWithSelector(ConfiscateeNotRestricted.selector, alice));
+        vault.confiscateReceipt(alice, 1, targetAmount, "");
+
+        assertEq(receipt.balanceOf(alice, 1), assets);
+        assertEq(receipt.balanceOf(bob, 1), 0);
+    }
+
+    /// Confiscation of a restricted holder succeeds, certified or not.
+    function testConfiscateReceiptRestricted(
+        uint256 aliceSeed,
+        uint256 bobSeed,
+        uint256 assets,
+        uint256 targetAmount,
+        bool isCertificationExpired
+    ) external {
+        (address alice, address bob) = LibUniqueAddressesGenerator.generateUniqueAddresses(vm, aliceSeed, bobSeed);
+        assets = bound(assets, 1, type(uint128).max);
+        targetAmount = bound(targetAmount, 1, type(uint256).max);
+        (OffchainAssetReceiptVault vault, ReceiptContract receipt) =
+            setUpConfiscateReceipt(alice, bob, assets, isCertificationExpired);
+
+        restrictTransfer(vault, alice, alice);
+
+        uint256 expected = targetAmount.min(assets);
+        vm.prank(bob);
+        assertEq(vault.confiscateReceipt(alice, 1, targetAmount, ""), expected);
+
+        assertEq(receipt.balanceOf(alice, 1), assets - expected);
+        assertEq(receipt.balanceOf(bob, 1), expected);
     }
 }

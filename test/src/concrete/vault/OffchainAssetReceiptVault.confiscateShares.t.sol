@@ -10,7 +10,10 @@ import {
 } from "src/abstract/OffchainAssetReceiptVault.sol";
 import {OffchainAssetReceiptVaultTest} from "test/abstract/OffchainAssetReceiptVaultTest.sol";
 import {LibUniqueAddressesGenerator} from "../../../lib/LibUniqueAddressesGenerator.sol";
-import {OffchainAssetReceiptVaultAuthorizerV1} from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
+import {
+    OffchainAssetReceiptVaultAuthorizerV1,
+    ConfiscateeNotRestricted
+} from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {Math} from "@openzeppelin-contracts-5.7.0/utils/math/Math.sol";
 
 contract ConfiscateSharesTest is OffchainAssetReceiptVaultTest {
@@ -139,5 +142,79 @@ contract ConfiscateSharesTest is OffchainAssetReceiptVaultTest {
         vm.startPrank(bob);
         checkConfiscateShares(vault, alice, bob, targetAmount, data);
         vm.stopPrank();
+    }
+
+    /// A `CONFISCATE_SHARES` holder alone cannot take shares from a holder in
+    /// good standing, certified or not, at any balance including zero.
+    function testConfiscateSharesUnrestrictedReverts(
+        uint256 aliceSeed,
+        uint256 bobSeed,
+        uint256 assets,
+        uint256 targetAmount,
+        bool isCertificationExpired
+    ) external {
+        (address alice, address bob) = LibUniqueAddressesGenerator.generateUniqueAddresses(vm, aliceSeed, bobSeed);
+        assets = bound(assets, 0, type(uint128).max);
+        targetAmount = bound(targetAmount, 1, type(uint256).max);
+
+        vm.warp(1000);
+        OffchainAssetReceiptVault vault = createVault(alice, "foo", "bar");
+
+        vm.startPrank(alice);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CONFISCATE_SHARES, bob);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(DEPOSIT, alice);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CERTIFY, alice);
+        vault.certify(2000, false, "");
+        if (assets > 0) {
+            vault.deposit(assets, alice, 0, "");
+        }
+        vm.stopPrank();
+
+        if (isCertificationExpired) {
+            vm.warp(3000);
+        }
+
+        vm.prank(bob);
+        vm.expectRevert(abi.encodeWithSelector(ConfiscateeNotRestricted.selector, alice));
+        vault.confiscateShares(alice, targetAmount, "");
+
+        assertEq(vault.balanceOf(alice), assets);
+        assertEq(vault.balanceOf(bob), 0);
+    }
+
+    /// Confiscation of a restricted holder succeeds, certified or not.
+    function testConfiscateSharesRestricted(
+        uint256 aliceSeed,
+        uint256 bobSeed,
+        uint256 assets,
+        uint256 targetAmount,
+        bool isCertificationExpired
+    ) external {
+        (address alice, address bob) = LibUniqueAddressesGenerator.generateUniqueAddresses(vm, aliceSeed, bobSeed);
+        assets = bound(assets, 1, type(uint128).max);
+        targetAmount = bound(targetAmount, 1, type(uint256).max);
+
+        vm.warp(1000);
+        OffchainAssetReceiptVault vault = createVault(alice, "foo", "bar");
+
+        vm.startPrank(alice);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CONFISCATE_SHARES, bob);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(DEPOSIT, alice);
+        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CERTIFY, alice);
+        vault.certify(2000, false, "");
+        vault.deposit(assets, alice, 0, "");
+        vm.stopPrank();
+
+        if (isCertificationExpired) {
+            vm.warp(3000);
+        }
+        restrictTransfer(vault, alice, alice);
+
+        uint256 expected = assets.min(targetAmount);
+        vm.prank(bob);
+        assertEq(vault.confiscateShares(alice, targetAmount, ""), expected);
+
+        assertEq(vault.balanceOf(alice), assets - expected);
+        assertEq(vault.balanceOf(bob), expected);
     }
 }

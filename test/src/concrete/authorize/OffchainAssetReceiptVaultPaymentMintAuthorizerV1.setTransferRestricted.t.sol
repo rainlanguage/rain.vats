@@ -29,12 +29,12 @@ contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1SetTransferRestrictedTe
                     address(new OffchainAssetReceiptVaultPaymentMintAuthorizerV1()),
                     abi.encode(
                         OffchainAssetReceiptVaultPaymentMintAuthorizerV1Config({
-                            receiptVault: receiptVault,
-                            verify: address(new VerifyAlwaysApproved()),
-                            owner: owner,
-                            paymentToken: PAYMENT_TOKEN,
-                            maxSharesSupply: type(uint256).max
-                        })
+                        receiptVault: receiptVault,
+                        verify: address(new VerifyAlwaysApproved()),
+                        owner: owner,
+                        paymentToken: PAYMENT_TOKEN,
+                        maxSharesSupply: type(uint256).max
+                    })
                     ),
                     bytes32(0)
                 )

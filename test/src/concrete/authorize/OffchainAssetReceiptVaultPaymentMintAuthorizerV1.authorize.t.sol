@@ -242,7 +242,14 @@ contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1IERC165Test is Offchain
     ) external {
         vm.assume(account != address(0));
         checkRestrictedMintBurnWithoutRole(
-            newDefaultAuthorizer(receiptVault, owner), owner, receiptVault, user, account, ids, ids, isCertificationExpired
+            newDefaultAuthorizer(receiptVault, owner),
+            owner,
+            receiptVault,
+            user,
+            account,
+            ids,
+            ids,
+            isCertificationExpired
         );
     }
 
