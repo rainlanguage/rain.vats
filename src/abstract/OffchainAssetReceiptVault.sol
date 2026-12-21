@@ -269,8 +269,8 @@ bytes32 constant WITHDRAW = keccak256("WITHDRAW");
 ///
 /// - `ReceiptVault` base that allows transparent onchain/offchain audit history
 /// - Certifier role that allows for audits of offchain assets that can fail
-/// - KYC/membership lists that can restrict who can hold/transfer assets as
-///   any Rain `ITierV2` interface
+/// - Per-account transfer restrictions in the authorizer that stop an account
+///   sending or receiving assets
 /// - Ability to comply with sanctions/regulators by confiscating assets
 /// - `ERC20` shares in the vault that can be traded minted/burned to track a peg
 /// - `ERC4626` inspired vault interface (inherited from `ReceiptVault`)
