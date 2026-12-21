@@ -331,8 +331,7 @@ abstract contract OffchainAssetReceiptVault is
     /// as an auditor's report/comments etc.
     event Certify(address sender, uint256 certifyUntil, bool forceUntil, bytes data);
 
-    /// Shares have been confiscated from a user who is not currently meeting
-    /// the ERC20 tier contract minimum requirements.
+    /// Shares have been confiscated from a transfer restricted user.
     /// @param sender The confiscator who is confiscating the shares.
     /// @param confiscatee The user who had their shares confiscated.
     /// @param confiscated The amount of shares that were confiscated.
@@ -341,8 +340,7 @@ abstract contract OffchainAssetReceiptVault is
         address sender, address confiscatee, uint256 targetAmount, uint256 confiscated, bytes justification
     );
 
-    /// A receipt has been confiscated from a user who is not currently meeting
-    /// the ERC1155 tier contract minimum requirements.
+    /// A receipt has been confiscated from a transfer restricted user.
     /// @param sender The confiscator who is confiscating the receipt.
     /// @param confiscatee The user who had their receipt confiscated.
     /// @param id The receipt ID that was confiscated.
@@ -878,15 +876,19 @@ abstract contract OffchainAssetReceiptVault is
     /// freeze is active a confiscation reverts unless `from` and `to` are
     /// allowlisted via `ownerFreezeAlwaysAllowFrom` / `ownerFreezeAlwaysAllowTo`.
     ///
-    /// The LIMITATION ON CONFISCATION is that the confiscatee MUST NOT have the
-    /// minimum tier for transfers. I.e. confiscation is a two step process.
-    /// First the tokens must be frozen according to due process by the token
-    /// issuer (which may be an individual, organisation or many entities), THEN
-    /// the confiscation can clear. This prevents rogue/compromised confiscators
-    /// from being able to arbitrarily take tokens from users to themselves. At
-    /// the least, assuming separate private keys managing the tiers and
-    /// confiscation, the two steps require at least two critical security
-    /// breaches per attack rather than one.
+    /// The LIMITATION ON CONFISCATION is that the authorizer MUST only permit
+    /// confiscation from a confiscatee that is already transfer restricted.
+    /// I.e. confiscation is a two step process. First the confiscatee is
+    /// restricted according to due process by the token issuer (which may be
+    /// an individual, organisation or many entities), THEN the confiscation
+    /// can clear. `OffchainAssetReceiptVaultAuthorizerV1` enforces this: the
+    /// `RESTRICT_TRANSFER` role sets the restriction, which stops the account
+    /// sending or receiving, and `CONFISCATE_SHARES` reverts with
+    /// `ConfiscateeNotRestricted` for an unrestricted confiscatee. This
+    /// prevents rogue/compromised confiscators from being able to arbitrarily
+    /// take tokens from users to themselves. Assuming separate private keys
+    /// hold `RESTRICT_TRANSFER` and the confiscate roles, an attack needs two
+    /// critical security breaches rather than one.
     ///
     /// Confiscation is a binary event. All shares or zero shares are
     /// confiscated from the confiscatee.
