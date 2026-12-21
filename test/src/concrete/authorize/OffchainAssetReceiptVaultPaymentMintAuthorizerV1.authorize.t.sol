@@ -11,8 +11,6 @@ import {
 } from "src/concrete/authorize/OffchainAssetReceiptVaultPaymentMintAuthorizerV1.sol";
 import {
     CERTIFY,
-    CONFISCATE_SHARES,
-    CONFISCATE_RECEIPT,
     DEPOSIT,
     DEPOSIT_ADMIN,
     WITHDRAW_ADMIN,
@@ -25,6 +23,8 @@ import {IAccessControl} from "@openzeppelin-contracts-5.7.0/access/IAccessContro
 
 contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1IERC165Test is OffchainAssetReceiptVaultAuthorizerV1Test {
     using Strings for address;
+
+    address internal constant PAYMENT_TOKEN = address(uint160(uint256(keccak256("payment-token"))));
 
     function newAuthorizer(
         address receiptVault,
@@ -132,11 +132,118 @@ contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1IERC165Test is Offchain
         vm.assume(maxSharesSupply > 0);
         OffchainAssetReceiptVaultPaymentMintAuthorizerV1 authorizer =
             newAuthorizer(receiptVault, owner, paymentToken, paymentTokenDecimals, maxSharesSupply);
-        bytes32[] memory roles = new bytes32[](3);
+        bytes32[] memory roles = new bytes32[](1);
         roles[0] = CERTIFY;
-        roles[1] = CONFISCATE_SHARES;
-        roles[2] = CONFISCATE_RECEIPT;
         checkRolesAuthorized(authorizer, owner, receiptVault, user, data, roles);
+    }
+
+    function newDefaultAuthorizer(address receiptVault, address owner)
+        internal
+        returns (OffchainAssetReceiptVaultPaymentMintAuthorizerV1)
+    {
+        vm.assume(receiptVault != address(0));
+        vm.assume(owner != address(0));
+        return newAuthorizer(receiptVault, owner, PAYMENT_TOKEN, 18, type(uint256).max);
+    }
+
+    function testOffchainAssetReceiptVaultPaymentMintAuthorizerV1ConfiscateRolesAuthorized(
+        address receiptVault,
+        address owner,
+        address user,
+        address confiscatee,
+        uint256 id,
+        uint256 actualAmount,
+        bytes memory data
+    ) external {
+        checkRestrictedConfiscateeNeedsRole(
+            newDefaultAuthorizer(receiptVault, owner), owner, receiptVault, user, confiscatee, id, 1, actualAmount, data
+        );
+    }
+
+    function testOffchainAssetReceiptVaultPaymentMintAuthorizerV1ConfiscateeNotRestricted(
+        address receiptVault,
+        address owner,
+        address confiscator,
+        address confiscatee,
+        uint256 id,
+        uint256 actualAmount,
+        bytes memory data
+    ) external {
+        checkConfiscateeNotRestricted(
+            newDefaultAuthorizer(receiptVault, owner),
+            owner,
+            receiptVault,
+            confiscator,
+            confiscatee,
+            id,
+            1,
+            actualAmount,
+            data
+        );
+    }
+
+    function testOffchainAssetReceiptVaultPaymentMintAuthorizerV1TransferRestricted(
+        address receiptVault,
+        address owner,
+        address user,
+        address from,
+        address to,
+        bool restrictFrom,
+        uint256[] memory ids,
+        bool isCertificationExpired
+    ) external {
+        checkTransferRestricted(
+            newDefaultAuthorizer(receiptVault, owner),
+            owner,
+            receiptVault,
+            user,
+            restrictFrom ? from : to,
+            from,
+            to,
+            ids,
+            ids,
+            isCertificationExpired
+        );
+    }
+
+    function testOffchainAssetReceiptVaultPaymentMintAuthorizerV1ConfiscationTransfer(
+        address receiptVault,
+        address owner,
+        address confiscator,
+        address confiscatee,
+        address other,
+        uint256[] memory ids,
+        bool isCertificationExpired
+    ) external {
+        vm.assume(confiscator != confiscatee);
+        vm.assume(other != confiscator);
+        checkConfiscationTransfer(
+            newDefaultAuthorizer(receiptVault, owner),
+            owner,
+            receiptVault,
+            confiscator,
+            confiscatee,
+            other,
+            ids,
+            ids,
+            isCertificationExpired
+        );
+    }
+
+    /// `DEPOSIT` and `WITHDRAW` cannot be granted here, so no restricted account
+    /// is exempt from the restriction on mint or burn.
+    function testOffchainAssetReceiptVaultPaymentMintAuthorizerV1RestrictedMintBurn(
+        address receiptVault,
+        address owner,
+        address user,
+        address account,
+        uint256[] memory ids,
+        bool isCertificationExpired
+    ) external {
+        vm.assume(account != address(0));
+        checkRestrictedMintBurnWithoutRole(
+            newDefaultAuthorizer(receiptVault, owner), owner, receiptVault, user, account, ids, ids, isCertificationExpired
+        );
     }
 
     function testOffchainAssetReceiptVaultPaymentMintAuthorizerV1AuthorizeTransferSharesCertifyNotExpired(
