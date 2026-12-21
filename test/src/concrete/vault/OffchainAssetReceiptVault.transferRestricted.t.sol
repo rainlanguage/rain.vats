@@ -42,8 +42,10 @@ contract OffchainAssetReceiptVaultTransferRestrictedTest is OffchainAssetReceipt
     }
 
     function unrestrict(OffchainAssetReceiptVault vault, address admin, address account) internal {
+        OffchainAssetReceiptVaultAuthorizerV1 authorizer =
+            OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer()));
         vm.prank(admin);
-        OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).setTransferRestricted(account, false);
+        authorizer.setTransferRestricted(account, false);
     }
 
     function testRestrictedSenderCannotTransfer(
