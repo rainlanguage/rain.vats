@@ -22,7 +22,8 @@ import {TestOffchainAssetReceipt} from "../concrete/TestOffchainAssetReceipt.sol
 import {
     OffchainAssetReceiptVaultAuthorizerV1,
     OffchainAssetReceiptVaultAuthorizerV1ConfigV2,
-    OFFCHAIN_ASSET_RECEIPT_VAULT_AUTHORIZER_V1_CONFIG_V2_TAG
+    OFFCHAIN_ASSET_RECEIPT_VAULT_AUTHORIZER_V1_CONFIG_V2_TAG,
+    RESTRICT_TRANSFER
 } from "../../src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {IAuthorizeV1} from "../../src/interface/IAuthorizeV1.sol";
 import {UpgradeableBeacon} from "@openzeppelin-contracts-5.7.0/proxy/beacon/UpgradeableBeacon.sol";
@@ -134,6 +135,17 @@ contract OffchainAssetReceiptVaultTest is Test {
                     ))
         );
         return vault;
+    }
+
+    /// `admin` takes `RESTRICT_TRANSFER` and sets `account` restricted. Ends any
+    /// active prank.
+    function restrictTransfer(OffchainAssetReceiptVault vault, address admin, address account) internal {
+        OffchainAssetReceiptVaultAuthorizerV1 authorizer =
+            OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer()));
+        vm.startPrank(admin);
+        authorizer.grantRole(RESTRICT_TRANSFER, admin);
+        authorizer.setTransferRestricted(account, true);
+        vm.stopPrank();
     }
 
     function getReceipt(Vm.Log[] memory logs) internal pure returns (ReceiptContract) {

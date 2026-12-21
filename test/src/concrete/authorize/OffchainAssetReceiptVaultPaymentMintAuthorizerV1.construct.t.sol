@@ -30,7 +30,9 @@ import {
     DEPOSIT_ADMIN,
     CONFISCATE_RECEIPT_ADMIN,
     CONFISCATE_SHARES_ADMIN,
-    CERTIFY_ADMIN
+    CERTIFY_ADMIN,
+    RESTRICT_TRANSFER_ADMIN,
+    RESTRICT_TRANSFER
 } from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {VerifyAlwaysApproved} from "rain-verify-interface-0.1.0/src/concrete/VerifyAlwaysApproved.sol";
 import {Initializable} from "@openzeppelin-contracts-upgradeable-5.7.0/proxy/utils/Initializable.sol";
@@ -183,11 +185,13 @@ contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1ConstructTest is Test {
         vm.assume(badRole != CONFISCATE_RECEIPT_ADMIN);
         vm.assume(badRole != DEPOSIT_ADMIN);
         vm.assume(badRole != WITHDRAW_ADMIN);
+        vm.assume(badRole != RESTRICT_TRANSFER_ADMIN);
         vm.assume(badRole != CERTIFY);
         vm.assume(badRole != CONFISCATE_SHARES);
         vm.assume(badRole != CONFISCATE_RECEIPT);
         vm.assume(badRole != DEPOSIT);
         vm.assume(badRole != WITHDRAW);
+        vm.assume(badRole != RESTRICT_TRANSFER);
 
         OffchainAssetReceiptVaultPaymentMintAuthorizerV1 implementation =
             new OffchainAssetReceiptVaultPaymentMintAuthorizerV1();
@@ -228,6 +232,7 @@ contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1ConstructTest is Test {
         vm.assertTrue(authorizer.hasRole(CERTIFY_ADMIN, owner));
         vm.assertTrue(authorizer.hasRole(CONFISCATE_SHARES_ADMIN, owner));
         vm.assertTrue(authorizer.hasRole(CONFISCATE_RECEIPT_ADMIN, owner));
+        vm.assertTrue(authorizer.hasRole(RESTRICT_TRANSFER_ADMIN, owner));
 
         // Deposit and withdraw admin roles are NOT granted to the owner for
         // payment mint authorizers.
@@ -239,6 +244,7 @@ contract OffchainAssetReceiptVaultPaymentMintAuthorizerV1ConstructTest is Test {
         vm.assertTrue(!authorizer.hasRole(CONFISCATE_RECEIPT, owner));
         vm.assertTrue(!authorizer.hasRole(DEPOSIT, owner));
         vm.assertTrue(!authorizer.hasRole(WITHDRAW, owner));
+        vm.assertTrue(!authorizer.hasRole(RESTRICT_TRANSFER, owner));
         vm.assertTrue(!authorizer.hasRole(badRole, owner));
     }
 }

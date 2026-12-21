@@ -14,7 +14,8 @@ import {
     CONFISCATE_SHARES_ADMIN,
     CONFISCATE_RECEIPT_ADMIN,
     DEPOSIT_ADMIN,
-    WITHDRAW_ADMIN
+    WITHDRAW_ADMIN,
+    RESTRICT_TRANSFER_ADMIN
 } from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {NonCanonicalInitialAdmin} from "../../../../src/lib/LibOffchainAssetReceiptVaultInitialAdmin.sol";
 import {TestCloneFactory} from "rain-factory-0.2.40/src/test/TestCloneFactory.sol";
@@ -68,8 +69,14 @@ contract OffchainAssetReceiptVaultAuthorizerV1InitializeTest is OffchainAssetRec
         internal
         view
     {
-        bytes32[5] memory roles =
-            [CERTIFY_ADMIN, CONFISCATE_SHARES_ADMIN, CONFISCATE_RECEIPT_ADMIN, DEPOSIT_ADMIN, WITHDRAW_ADMIN];
+        bytes32[6] memory roles = [
+            CERTIFY_ADMIN,
+            CONFISCATE_SHARES_ADMIN,
+            CONFISCATE_RECEIPT_ADMIN,
+            DEPOSIT_ADMIN,
+            WITHDRAW_ADMIN,
+            RESTRICT_TRANSFER_ADMIN
+        ];
         for (uint256 i = 0; i < roles.length; i++) {
             assertEq(authorizer.hasRole(roles[i], account), held);
         }

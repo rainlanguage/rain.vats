@@ -11,11 +11,13 @@ import {
     CONFISCATE_RECEIPT_ADMIN,
     DEPOSIT_ADMIN,
     WITHDRAW_ADMIN,
+    RESTRICT_TRANSFER_ADMIN,
     CERTIFY,
     CONFISCATE_SHARES,
     CONFISCATE_RECEIPT,
     DEPOSIT,
     WITHDRAW,
+    RESTRICT_TRANSFER,
     ZeroInitialAdmin
 } from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 import {TestCloneFactory} from "rain-factory-0.2.40/src/test/TestCloneFactory.sol";
@@ -37,11 +39,13 @@ contract OffchainAssetReceiptVaultAuthorizerV1ConstructTest is OffchainAssetRece
         vm.assume(badRole != CONFISCATE_RECEIPT_ADMIN);
         vm.assume(badRole != DEPOSIT_ADMIN);
         vm.assume(badRole != WITHDRAW_ADMIN);
+        vm.assume(badRole != RESTRICT_TRANSFER_ADMIN);
         vm.assume(badRole != CERTIFY);
         vm.assume(badRole != CONFISCATE_SHARES);
         vm.assume(badRole != CONFISCATE_RECEIPT);
         vm.assume(badRole != DEPOSIT);
         vm.assume(badRole != WITHDRAW);
+        vm.assume(badRole != RESTRICT_TRANSFER);
 
         OffchainAssetReceiptVaultAuthorizerV1 authorizerImplementation = new OffchainAssetReceiptVaultAuthorizerV1();
 
@@ -61,12 +65,14 @@ contract OffchainAssetReceiptVaultAuthorizerV1ConstructTest is OffchainAssetRece
         vm.assertTrue(authorizer.hasRole(CONFISCATE_RECEIPT_ADMIN, initialAdmin));
         vm.assertTrue(authorizer.hasRole(DEPOSIT_ADMIN, initialAdmin));
         vm.assertTrue(authorizer.hasRole(WITHDRAW_ADMIN, initialAdmin));
+        vm.assertTrue(authorizer.hasRole(RESTRICT_TRANSFER_ADMIN, initialAdmin));
 
         vm.assertTrue(!authorizer.hasRole(CERTIFY, initialAdmin));
         vm.assertTrue(!authorizer.hasRole(CONFISCATE_SHARES, initialAdmin));
         vm.assertTrue(!authorizer.hasRole(CONFISCATE_RECEIPT, initialAdmin));
         vm.assertTrue(!authorizer.hasRole(DEPOSIT, initialAdmin));
         vm.assertTrue(!authorizer.hasRole(WITHDRAW, initialAdmin));
+        vm.assertTrue(!authorizer.hasRole(RESTRICT_TRANSFER, initialAdmin));
         vm.assertTrue(!authorizer.hasRole(badRole, initialAdmin));
     }
 

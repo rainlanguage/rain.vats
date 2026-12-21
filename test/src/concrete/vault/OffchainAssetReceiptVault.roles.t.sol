@@ -26,7 +26,9 @@ import {
     WITHDRAW,
     CERTIFY,
     CONFISCATE_RECEIPT,
-    CONFISCATE_SHARES
+    CONFISCATE_SHARES,
+    RESTRICT_TRANSFER_ADMIN,
+    RESTRICT_TRANSFER
 } from "src/concrete/authorize/OffchainAssetReceiptVaultAuthorizerV1.sol";
 
 contract RolesTest is OffchainAssetReceiptVaultTest {
@@ -45,6 +47,9 @@ contract RolesTest is OffchainAssetReceiptVaultTest {
         assertTrue(
             OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).hasRole(CONFISCATE_SHARES_ADMIN, alice)
         );
+        assertTrue(
+            OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).hasRole(RESTRICT_TRANSFER_ADMIN, alice)
+        );
 
         assertTrue(!OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).hasRole(DEPOSIT, alice));
         assertTrue(!OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).hasRole(WITHDRAW, alice));
@@ -54,6 +59,9 @@ contract RolesTest is OffchainAssetReceiptVaultTest {
         );
         assertTrue(
             !OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).hasRole(CONFISCATE_SHARES, alice)
+        );
+        assertTrue(
+            !OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).hasRole(RESTRICT_TRANSFER, alice)
         );
     }
 
@@ -157,6 +165,7 @@ contract RolesTest is OffchainAssetReceiptVaultTest {
         address alice = LibUniqueAddressesGenerator.generateUniqueAddresses(vm, aliceSeed);
 
         OffchainAssetReceiptVault vault = createVault(alice, shareName, shareSymbol);
+        restrictTransfer(vault, alice, alice);
 
         // Prank as Alice for the transaction
         vm.startPrank(alice);
@@ -193,6 +202,7 @@ contract RolesTest is OffchainAssetReceiptVaultTest {
         address alice = LibUniqueAddressesGenerator.generateUniqueAddresses(vm, aliceSeed);
 
         OffchainAssetReceiptVault vault = createVault(alice, shareName, shareSymbol);
+        restrictTransfer(vault, alice, alice);
 
         // Prank as Alice for the transaction
         vm.startPrank(alice);

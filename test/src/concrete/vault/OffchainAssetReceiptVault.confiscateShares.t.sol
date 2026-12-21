@@ -83,6 +83,8 @@ contract ConfiscateSharesTest is OffchainAssetReceiptVaultTest {
         // Deposit to increase bob's balance
         vault.deposit(balance, bob, minShareRatio, data);
 
+        restrictTransfer(vault, alice, alice);
+        vm.startPrank(bob);
         checkConfiscateShares(vault, alice, bob, targetAmount, data);
 
         vm.stopPrank();
@@ -133,6 +135,8 @@ contract ConfiscateSharesTest is OffchainAssetReceiptVaultTest {
 
         vault.deposit(assets, alice, minShareRatio, data);
 
+        restrictTransfer(vault, alice, alice);
+        vm.startPrank(bob);
         checkConfiscateShares(vault, alice, bob, targetAmount, data);
         vm.stopPrank();
     }

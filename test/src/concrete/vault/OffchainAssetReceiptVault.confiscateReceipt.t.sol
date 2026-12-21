@@ -83,6 +83,7 @@ contract ConfiscateReceiptTest is OffchainAssetReceiptVaultTest {
 
         OffchainAssetReceiptVaultAuthorizerV1(address(vault.authorizer())).grantRole(CONFISCATE_RECEIPT, bob);
 
+        restrictTransfer(vault, alice, alice);
         checkConfiscateReceipt(vault, receipt, alice, bob, id, targetAmount, data);
     }
 
@@ -130,6 +131,7 @@ contract ConfiscateReceiptTest is OffchainAssetReceiptVaultTest {
 
         vault.deposit(assets, alice, 0, data);
 
+        restrictTransfer(vault, alice, alice);
         checkConfiscateReceipt(vault, getReceipt(logs), alice, bob, 1, targetAmount, data);
         vm.stopPrank();
     }
