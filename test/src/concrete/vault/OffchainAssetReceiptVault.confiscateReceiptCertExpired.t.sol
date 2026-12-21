@@ -79,6 +79,8 @@ contract ConfiscateReceiptCertExpiredTest is OffchainAssetReceiptVaultTest {
         uint256 confiscateeBefore = receipt.balanceOf(admin, id);
         assertEq(confiscateeBefore, assets, "confiscatee funded while certified");
 
+        restrictTransfer(vault, admin, admin);
+
         // Confiscation while frozen succeeds — the operator is the confiscator.
         vm.prank(confiscator);
         uint256 actual = vault.confiscateReceipt(admin, id, assets, "");

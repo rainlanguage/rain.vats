@@ -54,6 +54,8 @@ contract ConfiscateSharesCoverageTest is OffchainAssetReceiptVaultTest {
 
         assertEq(vault.balanceOf(alice), depositAmount);
 
+        restrictTransfer(vault, alice, alice);
+
         vm.prank(bob);
         uint256 confiscated = vault.confiscateShares(alice, targetAmount, "over-confiscation");
 
@@ -74,6 +76,8 @@ contract ConfiscateSharesCoverageTest is OffchainAssetReceiptVaultTest {
         vault.certify(block.timestamp + 1, false, "");
         vault.deposit(100, alice, 0, "");
         vm.stopPrank();
+
+        restrictTransfer(vault, alice, alice);
 
         vm.prank(bob);
         vm.expectRevert();
@@ -106,6 +110,8 @@ contract ConfiscateSharesCoverageTest is OffchainAssetReceiptVaultTest {
         // reverting call has no return value to check.
         // forge-lint: disable-next-line(erc20-unchecked-transfer)
         vault.transfer(bob, 1);
+
+        restrictTransfer(vault, alice, alice);
 
         // Confiscation should still work.
         vm.prank(bob);

@@ -165,7 +165,10 @@ contract OffchainAssetReceiptVaultHandlerTest is OffchainAssetReceiptVaultTest {
         receipt.safeTransferFrom(bob, john, 1, balance, bytes(""));
         assertEq(receipt.balanceOf(john, 1), johnBalance);
 
+        restrictTransfer(vault, alice, bob);
+
         // Confiscate the receipt.
+        vm.startPrank(john);
         vault.confiscateReceipt(bob, 1, confiscateAmount, "");
         vm.stopPrank();
     }

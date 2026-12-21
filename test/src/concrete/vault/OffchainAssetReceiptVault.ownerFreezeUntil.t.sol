@@ -260,6 +260,7 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
 
     function testTokenConfiscateFrozen(uint256 seed) external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        restrictTransfer(vault, sAlice, sBob);
         vm.startPrank(sAlice);
         IAccessControl(address(vault.authorizer())).grantRole(CONFISCATE_SHARES, sAlice);
 
@@ -279,6 +280,7 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
 
     function testReceiptConfiscateFrozen(uint256 seed) external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        restrictTransfer(vault, sAlice, sBob);
         vm.startPrank(sAlice);
         IAccessControl(address(vault.authorizer())).grantRole(CONFISCATE_RECEIPT, sAlice);
 

@@ -287,6 +287,7 @@ contract OffchainAssetReceiptVaultReentrantTest is OffchainAssetReceiptVaultTest
         vm.prank(alice);
         vault.deposit(assets, alice, 0, "");
         assertEq(vault.receipt().balanceOf(alice, 1), assets, "alice holds receipt id 1");
+        restrictTransfer(vault, admin, alice);
 
         // The confiscator confiscates and re-enters from onERC1155Received.
         vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
