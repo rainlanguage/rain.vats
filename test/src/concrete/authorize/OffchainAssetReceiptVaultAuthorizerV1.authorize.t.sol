@@ -9,8 +9,6 @@ import {
     TRANSFER_SHARES,
     TRANSFER_RECEIPT,
     CERTIFY,
-    CONFISCATE_RECEIPT,
-    CONFISCATE_SHARES,
     DEPOSIT,
     WITHDRAW,
     CertificationExpired
@@ -62,14 +60,112 @@ contract OffchainAssetReceiptVaultAuthorizerV1AuthorizeTest is OffchainAssetRece
 
         OffchainAssetReceiptVaultAuthorizerV1 authorizer = newAuthorizer(admin);
 
-        bytes32[] memory roles = new bytes32[](5);
+        bytes32[] memory roles = new bytes32[](3);
         roles[0] = CERTIFY;
-        roles[1] = CONFISCATE_SHARES;
-        roles[2] = CONFISCATE_RECEIPT;
-        roles[3] = DEPOSIT;
-        roles[4] = WITHDRAW;
+        roles[1] = DEPOSIT;
+        roles[2] = WITHDRAW;
 
         checkRolesAuthorized(authorizer, admin, sender, user, data, roles);
+    }
+
+    function testOffchainAssetReceiptVaultAuthorizerV1AuthorizeConfiscateRolesAuthorized(
+        address admin,
+        address user,
+        address confiscatee,
+        uint256 id,
+        uint256 targetAmount,
+        uint256 actualAmount,
+        bytes memory data
+    ) external {
+        vm.assume(admin != address(0));
+
+        checkRestrictedConfiscateeNeedsRole(
+            newAuthorizer(admin), admin, address(this), user, confiscatee, id, targetAmount, actualAmount, data
+        );
+    }
+
+    function testOffchainAssetReceiptVaultAuthorizerV1AuthorizeConfiscateeNotRestricted(
+        address admin,
+        address confiscator,
+        address confiscatee,
+        uint256 id,
+        uint256 targetAmount,
+        uint256 actualAmount,
+        bytes memory data
+    ) external {
+        vm.assume(admin != address(0));
+
+        checkConfiscateeNotRestricted(
+            newAuthorizer(admin), admin, address(this), confiscator, confiscatee, id, targetAmount, actualAmount, data
+        );
+    }
+
+    function testOffchainAssetReceiptVaultAuthorizerV1AuthorizeTransferRestricted(
+        address admin,
+        address user,
+        address from,
+        address to,
+        bool restrictFrom,
+        uint256[] memory ids,
+        uint256[] memory amounts,
+        bool isCertificationExpired
+    ) external {
+        vm.assume(admin != address(0));
+
+        checkTransferRestricted(
+            newAuthorizer(admin),
+            admin,
+            address(this),
+            user,
+            restrictFrom ? from : to,
+            from,
+            to,
+            ids,
+            amounts,
+            isCertificationExpired
+        );
+    }
+
+    function testOffchainAssetReceiptVaultAuthorizerV1AuthorizeConfiscationTransfer(
+        address admin,
+        address confiscator,
+        address confiscatee,
+        address other,
+        uint256[] memory ids,
+        uint256[] memory amounts,
+        bool isCertificationExpired
+    ) external {
+        vm.assume(admin != address(0));
+        vm.assume(confiscator != confiscatee);
+        vm.assume(other != confiscator);
+
+        checkConfiscationTransfer(
+            newAuthorizer(admin),
+            admin,
+            address(this),
+            confiscator,
+            confiscatee,
+            other,
+            ids,
+            amounts,
+            isCertificationExpired
+        );
+    }
+
+    function testOffchainAssetReceiptVaultAuthorizerV1AuthorizeRestrictedMintBurnExempt(
+        address admin,
+        address user,
+        address account,
+        uint256[] memory ids,
+        uint256[] memory amounts,
+        bool isCertificationExpired
+    ) external {
+        vm.assume(admin != address(0));
+        vm.assume(account != address(0));
+
+        checkRestrictedMintBurnExempt(
+            newAuthorizer(admin), admin, address(this), user, account, ids, amounts, isCertificationExpired
+        );
     }
 
     /// When certification is NOT expired then all TRANSFER_SHARES are
