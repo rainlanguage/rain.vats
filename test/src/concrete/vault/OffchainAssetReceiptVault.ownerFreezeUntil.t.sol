@@ -46,7 +46,8 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
 
     function giveReasonToTransfer(uint256 seed, address from, address to) internal {
         OffchainAssetReceiptVault vault = OffchainAssetReceiptVault(payable(address(sOwnerFreezable)));
-        seed = bound(seed, 0, 2);
+        // A mint has no `from` the owner can allowlist.
+        seed = bound(seed, from == address(0) ? 1 : 0, 2);
         if (seed == 0) {
             console2.log("Giving reason to transfer from:", from);
             vm.prank(sAlice);
@@ -178,6 +179,74 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         giveReasonToTransfer(seed, address(0), sBob);
         vm.prank(sAlice);
         vault.deposit(1e18, sBob, 0, "");
+    }
+
+    function checkDepositFrozen(OffchainAssetReceiptVault vault, uint256 freezeUntil, uint256 assets, uint256 time)
+        internal
+    {
+        assets = bound(assets, 1, type(uint128).max);
+        vm.warp(bound(time, block.timestamp, freezeUntil));
+        vm.prank(sAlice);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
+        vault.deposit(assets, sBob, 0, "");
+    }
+
+    function testTokenDepositFrozenAfterZeroFromAllowlistRefused(uint256 protectUntil, uint256 assets, uint256 time)
+        external
+    {
+        OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        uint256 freezeUntil = block.timestamp + 1;
+        vm.prank(sAlice);
+        vault.ownerFreezeUntil(freezeUntil);
+
+        checkOwnerFreezeAlwaysAllowFromZeroAddressReverts(protectUntil);
+
+        checkDepositFrozen(vault, freezeUntil, assets, time);
+    }
+
+    function testTokenDepositFrozenWhileOtherFromAllowlisted(
+        address allowedFrom,
+        uint256 protectUntil,
+        uint256 moved,
+        uint256 assets,
+        uint256 time
+    ) external {
+        vm.assume(allowedFrom != address(0));
+        vm.assume(allowedFrom != sAlice);
+        vm.assume(allowedFrom != sBob);
+        protectUntil = bound(protectUntil, 1, type(uint256).max);
+
+        OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        moved = bound(moved, 1, vault.balanceOf(sBob));
+        vm.prank(sBob);
+        assertTrue(vault.transfer(allowedFrom, moved));
+
+        uint256 freezeUntil = block.timestamp + 1;
+        vm.prank(sAlice);
+        vault.ownerFreezeUntil(freezeUntil);
+        checkOwnerFreezeAlwaysAllowFrom(allowedFrom, protectUntil, protectUntil);
+
+        vm.prank(allowedFrom);
+        assertTrue(vault.transfer(sBob, moved));
+
+        vm.prank(sBob);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, sBob, sAlice));
+        assertFalse(vault.transfer(sAlice, moved));
+
+        checkDepositFrozen(vault, freezeUntil, assets, time);
+    }
+
+    function testTokenDepositFrozenWhileZeroToAllowlisted(uint256 protectUntil, uint256 assets, uint256 time) external {
+        protectUntil = bound(protectUntil, 1, type(uint256).max);
+
+        OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        uint256 freezeUntil = block.timestamp + 1;
+        vm.prank(sAlice);
+        vault.ownerFreezeUntil(freezeUntil);
+
+        checkOwnerFreezeAlwaysAllowTo(address(0), protectUntil, protectUntil);
+
+        checkDepositFrozen(vault, freezeUntil, assets, time);
     }
 
     function testTokenMintFrozen(uint256 seed) external {

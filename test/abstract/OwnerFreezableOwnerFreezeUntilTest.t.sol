@@ -30,6 +30,13 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
         assertEq(sOwnerFreezable.ownerFreezeAlwaysAllowedFrom(from), expectedProtect);
     }
 
+    function checkOwnerFreezeAlwaysAllowFromZeroAddressReverts(uint256 protectUntil) internal {
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFreezeAlwaysAllowMint.selector));
+        vm.prank(sAlice);
+        sOwnerFreezable.ownerFreezeAlwaysAllowFrom(address(0), protectUntil);
+        assertEq(sOwnerFreezable.ownerFreezeAlwaysAllowedFrom(address(0)), 0);
+    }
+
     function checkOwnerFreezeStopAlwaysAllowingFrom(address from) internal {
         uint256 protectedUntil = sOwnerFreezable.ownerFreezeAlwaysAllowedFrom(from);
         // Inclusive boundary: protection is active through and including
@@ -123,6 +130,7 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
 
     /// Only owner can call ownerFreezeAlwaysAllowFrom.
     function testOwnerFreezableOnlyOwnerCanFreezeAlwaysAllowFrom(address from, uint256 protectUntil) external {
+        vm.assume(from != address(0));
         vm.assume(protectUntil != 0);
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, sBob));
         vm.prank(sBob);
@@ -136,13 +144,34 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
 
     /// Calling ownerFreezeAlwaysAllowFrom with a zero protectUntil reverts.
     function testOwnerFreezableZeroProtectUntilReverts(address from) external {
+        vm.assume(from != address(0));
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFreezeAlwaysAllowedFromZero.selector, from));
         vm.prank(sAlice);
         sOwnerFreezable.ownerFreezeAlwaysAllowFrom(from, 0);
     }
 
+    function testOwnerFreezableAlwaysAllowFromZeroAddressReverts(uint256 protectUntil) external {
+        checkOwnerFreezeAlwaysAllowFromZeroAddressReverts(protectUntil);
+    }
+
+    // The fuzzer is not guaranteed to pick a zero `protectUntil`.
+    function testOwnerFreezableAlwaysAllowFromZeroAddressRevertsWithZeroProtectUntil() external {
+        checkOwnerFreezeAlwaysAllowFromZeroAddressReverts(0);
+    }
+
+    function testOwnerFreezableAlwaysAllowFromZeroAddressNonOwnerUnauthorized(address caller, uint256 protectUntil)
+        external
+    {
+        vm.assume(caller != sAlice);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, caller));
+        vm.prank(caller);
+        sOwnerFreezable.ownerFreezeAlwaysAllowFrom(address(0), protectUntil);
+        assertEq(sOwnerFreezable.ownerFreezeAlwaysAllowedFrom(address(0)), 0);
+    }
+
     /// Calling ownerFreezeAlwaysAllowFrom twice with increasing times always uses newer times.
     function testOwnerFreezableAlwaysAllowFromIncrement(address from, uint256 a, uint256 b) external {
+        vm.assume(from != address(0));
         vm.assume(a != 0);
         b = bound(b, a, type(uint256).max);
 
@@ -154,6 +183,7 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
 
     /// Calling ownerFreezeAlwaysAllowFrom twice with decreasing times retains the first time.
     function testOwnerFreezableAlwaysAllowFromDecrement(address from, uint256 a, uint256 b) external {
+        vm.assume(from != address(0));
         vm.assume(a != 0);
         b = bound(b, 1, a);
 
@@ -165,6 +195,7 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
 
     /// Calling ownerFreezeAlwaysAllowFrom many times with all times increasing.
     function testOwnerFreezableAlwaysAllowFromManyIncreasing(address from, uint32[] memory times) external {
+        vm.assume(from != address(0));
         uint256 expected = 1;
         for (uint256 i; i < times.length; i++) {
             expected += times[i];
@@ -176,6 +207,7 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
 
     /// Calling ownerFreezeAlwaysAllowFrom many times.
     function testOwnerFreezableAlwaysAllowFromMany(address from, uint256[] memory times) external {
+        vm.assume(from != address(0));
         uint256 highwater = 0;
         for (uint256 i; i < times.length; i++) {
             times[i] = times[i].max(1);
@@ -195,6 +227,8 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
         uint256 protectUntil2a,
         uint256 protectUntil2b
     ) external {
+        vm.assume(from1 != address(0));
+        vm.assume(from2 != address(0));
         vm.assume(from1 != from2);
         vm.assume(protectUntil1a != 0);
         vm.assume(protectUntil1b != 0);
