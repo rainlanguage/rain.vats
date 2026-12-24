@@ -21,6 +21,7 @@ import {ICloneableFactoryV7} from "rain-factory-0.2.40/src/interface/ICloneableF
 import {LibICloneableFactoryV7} from "rain-factory-0.2.40/src/lib/LibICloneableFactoryV7.sol";
 import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.29/src/generated/LibCloneFactoryDeploy.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
+import {LibExtrospectRegistryBeaconProxy} from "rain-extrospection-0.1.33/src/lib/LibExtrospectRegistryBeaconProxy.sol";
 import {Ownable} from "@openzeppelin-contracts-5.7.0/access/Ownable.sol";
 import {IERC1155MetadataURI} from "@openzeppelin-contracts-5.7.0/token/ERC1155/extensions/IERC1155MetadataURI.sol";
 import {LibConfigRegistry} from "rain-deploy-0.1.62/src/lib/LibConfigRegistry.sol";
@@ -69,6 +70,12 @@ error UnexpectedCloneFactoryCodeHash(bytes32 actual);
 /// @param vaultBeaconOwner The owner of the beacon this vault proxies.
 /// @param receiptBeaconOwner The owner of the receipt beacon.
 error ReceiptBeaconOwnerMismatch(address vaultBeaconOwner, address receiptBeaconOwner);
+
+/// Thrown when a receipt made before this vault is not a proxy of the receipt
+/// beacon.
+/// @param receipt The receipt.
+/// @param receiptBeacon The beacon `receiptBeaconName` is bound to.
+error ReceiptNotProxyOfBeacon(address receipt, address receiptBeacon);
 
 /// Thrown when the new receipt's `uri` reverts.
 /// @param receipt The new receipt.
@@ -471,7 +478,7 @@ abstract contract OffchainAssetReceiptVault is
         ) {
             revert UnexpectedCloneFactoryCodeHash(LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_ADDRESS.codehash);
         }
-        address newReceipt = receiptFor(config.authority, config.receiptBeaconName);
+        address newReceipt = receiptFor(config.authority, config.receiptBeaconName, receiptBeacon);
 
         _initialize(
             OffchainAssetReceiptVaultConfigV2({
@@ -499,11 +506,16 @@ abstract contract OffchainAssetReceiptVault is
     /// made it first, adopted. Anyone can, since the factory is open and the
     /// address is known before the vault exists. The address commits to the
     /// registry, authority, name and `abi.encode(this)`, so code there is this
-    /// vault's receipt.
+    /// vault's receipt. It does not commit to the beacon, and a receipt keeps
+    /// the one bound when it was made, so one made before a rebind is refused.
     /// @param authority The authority binding the receipt beacon.
     /// @param receiptBeaconName The name the receipt beacon is bound to.
+    /// @param receiptBeacon The beacon `receiptBeaconName` is bound to.
     /// @return The receipt.
-    function receiptFor(address authority, bytes32 receiptBeaconName) internal returns (address) {
+    function receiptFor(address authority, bytes32 receiptBeaconName, address receiptBeacon)
+        internal
+        returns (address)
+    {
         ICloneableFactoryV7 factory = ICloneableFactoryV7(LibCloneFactoryDeploy.CLONE_FACTORY_DEPLOYED_ADDRESS);
         bytes memory receiptData = abi.encode(address(this));
         address deployed = factory.predictRegistryBeaconProxyAddress(
@@ -521,6 +533,8 @@ abstract contract OffchainAssetReceiptVault is
                 receiptData,
                 bytes32(0)
             );
+        } else if (deployed.codehash != LibExtrospectRegistryBeaconProxy.codehash(receiptBeacon)) {
+            revert ReceiptNotProxyOfBeacon(deployed, receiptBeacon);
         }
         return deployed;
     }
