@@ -19,6 +19,10 @@ interface IOwnerFreezableV1 is IERC5313 {
     /// @param from The address that is always allowed to send.
     error OwnerFreezeAlwaysAllowedFromZero(address from);
 
+    /// Thrown when the owner attempts to add the zero address as a `from`. Mints
+    /// are sent from it, and a freeze admits no new supply.
+    error OwnerFreezeAlwaysAllowMint();
+
     /// Thrown when the owner attempts to add a `to` address to the always allowed
     /// list with a zero protected time.
     /// @param to The address that is always allowed to receive.
@@ -91,6 +95,7 @@ interface IOwnerFreezableV1 is IERC5313 {
     /// the current time is greater than the protected time. The owner can
     /// extend the protected time by calling this function again with a later
     /// timestamp.
+    /// The zero address is refused, as mints are sent from it.
     /// @param from The address that is always allowed to send.
     /// @param protectUntil The timestamp until the `from` address is unable to
     /// be removed from the always allowed list.

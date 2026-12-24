@@ -151,6 +151,10 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
 
     /// @inheritdoc IOwnerFreezableV1
     function ownerFreezeAlwaysAllowFrom(address from, uint256 protectUntil) external onlyOwner {
+        if (from == address(0)) {
+            revert IOwnerFreezableV1.OwnerFreezeAlwaysAllowMint();
+        }
+
         // Until MUST NOT be zero. Call `ownerFreezeStopAlwaysAllowingFrom`
         // explicitly to remove a `from` address.
         if (protectUntil == 0) {
