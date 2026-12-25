@@ -163,7 +163,7 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.stopPrank();
     }
 
-    function testTokenDepositFrozen(uint256 seed) external {
+    function testTokenDepositFrozen() external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
         uint256 freezeUntil = block.timestamp + 1;
         vm.prank(sAlice);
@@ -174,13 +174,20 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
         vault.deposit(1e18, sBob, 0, "");
 
-        // But if there's a reason to allow it, she can.
-        giveReasonToTransfer(seed, address(0), sBob);
+        // No list entry lets a mint through a freeze.
+        vm.prank(sAlice);
+        vault.ownerFreezeAlwaysAllowTo(sBob, block.timestamp + 1);
+        vm.prank(sAlice);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
+        vault.deposit(1e18, sBob, 0, "");
+
+        // Once the freeze has ended it goes through.
+        vm.warp(freezeUntil + 1);
         vm.prank(sAlice);
         vault.deposit(1e18, sBob, 0, "");
     }
 
-    function testTokenMintFrozen(uint256 seed) external {
+    function testTokenMintFrozen() external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
         uint256 freezeUntil = block.timestamp + 1;
         vm.prank(sAlice);
@@ -191,13 +198,20 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
         vault.mint(1e18, sBob, 0, "");
 
-        // But if there's a reason to allow it, she can.
-        giveReasonToTransfer(seed, address(0), sBob);
+        // No list entry lets a mint through a freeze.
+        vm.prank(sAlice);
+        vault.ownerFreezeAlwaysAllowTo(sBob, block.timestamp + 1);
+        vm.prank(sAlice);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
+        vault.mint(1e18, sBob, 0, "");
+
+        // Once the freeze has ended it goes through.
+        vm.warp(freezeUntil + 1);
         vm.prank(sAlice);
         vault.mint(1e18, sBob, 0, "");
     }
 
-    function testTokenRedepositFrozen(uint256 seed) external {
+    function testTokenRedepositFrozen() external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
 
         // Alice deposits some token.
@@ -214,13 +228,20 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sAlice));
         vault.redeposit(1e18, sAlice, 1, "");
 
-        // Unless there's a reason for redepositing.
-        giveReasonToTransfer(seed, address(0), sAlice);
+        // No list entry lets a mint through a freeze.
+        vm.prank(sAlice);
+        vault.ownerFreezeAlwaysAllowTo(sAlice, block.timestamp + 1);
+        vm.prank(sAlice);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sAlice));
+        vault.redeposit(1e18, sAlice, 1, "");
+
+        // Once the freeze has ended it goes through.
+        vm.warp(freezeUntil + 1);
         vm.prank(sAlice);
         vault.redeposit(1e18, sAlice, 1, "");
     }
 
-    function testTokenWithdrawFrozen(uint256 seed) external {
+    function testTokenWithdrawFrozen() external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
         vm.startPrank(sAlice);
         IAccessControl(address(vault.authorizer())).grantRole(WITHDRAW, sBob);
@@ -233,13 +254,20 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.prank(sBob);
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, sBob, address(0)));
         vault.withdraw(1e18, sBob, sBob, 1, "");
-        // But if there's a reason to allow it, he can.
-        giveReasonToTransfer(seed, sBob, address(0));
+        // No list entry lets a burn through a freeze.
+        vm.prank(sAlice);
+        vault.ownerFreezeAlwaysAllowFrom(sBob, block.timestamp + 1);
+        vm.prank(sBob);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, sBob, address(0)));
+        vault.withdraw(1e18, sBob, sBob, 1, "");
+
+        // Once the freeze has ended it goes through.
+        vm.warp(freezeUntil + 1);
         vm.prank(sBob);
         vault.withdraw(1e18, sBob, sBob, 1, "");
     }
 
-    function testTokenRedeemFrozen(uint256 seed) external {
+    function testTokenRedeemFrozen() external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
         vm.startPrank(sAlice);
         IAccessControl(address(vault.authorizer())).grantRole(WITHDRAW, sBob);
@@ -252,8 +280,15 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.prank(sBob);
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, sBob, address(0)));
         vault.redeem(1e18, sBob, sBob, 1, "");
-        // But if there's a reason to allow it, he can.
-        giveReasonToTransfer(seed, sBob, address(0));
+        // No list entry lets a burn through a freeze.
+        vm.prank(sAlice);
+        vault.ownerFreezeAlwaysAllowFrom(sBob, block.timestamp + 1);
+        vm.prank(sBob);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, sBob, address(0)));
+        vault.redeem(1e18, sBob, sBob, 1, "");
+
+        // Once the freeze has ended it goes through.
+        vm.warp(freezeUntil + 1);
         vm.prank(sBob);
         vault.redeem(1e18, sBob, sBob, 1, "");
     }

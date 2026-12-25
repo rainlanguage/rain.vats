@@ -9,4 +9,8 @@ contract TestOwnerFreezable is OwnerFreezable {
         __OwnerFreezable_init();
         _transferOwnership(msg.sender);
     }
+
+    function exposedOwnerFreezeCheckTransaction(address from, address to) external view {
+        ownerFreezeCheckTransaction(from, to);
+    }
 }
