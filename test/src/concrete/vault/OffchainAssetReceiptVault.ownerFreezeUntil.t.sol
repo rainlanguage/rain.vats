@@ -27,6 +27,11 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         Redeposit
     }
 
+    enum BurnEntrypoint {
+        Withdraw,
+        Redeem
+    }
+
     constructor() {
         sAlice = address(123456);
         sBob = address(949330);
@@ -338,6 +343,129 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
 
     function testRedepositPassesAfterFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
         checkMintPassesInEveryListState(setupAfterFreeze(freezeUntil, time), MintEntrypoint.Redeposit);
+    }
+
+    function setupFrozenAndCertified(uint256 freezeUntil, uint256 time)
+        internal
+        returns (OffchainAssetReceiptVault, uint256)
+    {
+        OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        freezeUntil = bound(freezeUntil, block.timestamp, CERTIFIED_UNTIL);
+        freezeThenWarp(vault, freezeUntil, bound(time, block.timestamp, freezeUntil));
+        return (vault, freezeUntil);
+    }
+
+    function checkShareTransferPassesDuringFreeze(uint256 freezeUntil, uint256 time, bool listFrom, bool listTo)
+        internal
+    {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupFrozenAndCertified(freezeUntil, time);
+        uint256 amount = vault.balanceOf(sBob);
+
+        vm.prank(sBob);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, frozenUntil, sBob, sAlice));
+        assertFalse(vault.transfer(sAlice, amount));
+
+        alwaysAllow(vault, listFrom, sBob, listTo, sAlice);
+        assertLe(block.timestamp, vault.ownerFrozenUntil());
+        vm.prank(sBob);
+        assertTrue(vault.transfer(sAlice, amount));
+        assertEq(vault.balanceOf(sBob), 0);
+        assertEq(vault.balanceOf(sAlice), amount);
+    }
+
+    function checkReceiptTransferPassesDuringFreeze(uint256 freezeUntil, uint256 time, bool listFrom, bool listTo)
+        internal
+    {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupFrozenAndCertified(freezeUntil, time);
+        IReceiptV3 receipt = vault.receipt();
+        uint256 id = vault.highwaterId();
+        uint256 amount = receipt.balanceOf(sBob, id);
+
+        vm.prank(sBob);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, frozenUntil, sBob, sAlice));
+        receipt.safeTransferFrom(sBob, sAlice, id, amount, "");
+
+        alwaysAllow(vault, listFrom, sBob, listTo, sAlice);
+        assertLe(block.timestamp, vault.ownerFrozenUntil());
+        vm.prank(sBob);
+        receipt.safeTransferFrom(sBob, sAlice, id, amount, "");
+        assertEq(receipt.balanceOf(sBob, id), 0);
+        assertEq(receipt.balanceOf(sAlice, id), amount);
+    }
+
+    function burn(OffchainAssetReceiptVault vault, BurnEntrypoint entrypoint, uint256 amount, uint256 id) internal {
+        vm.prank(sBob);
+        if (entrypoint == BurnEntrypoint.Withdraw) {
+            vault.withdraw(amount, sBob, sBob, id, "");
+        } else {
+            vault.redeem(amount, sBob, sBob, id, "");
+        }
+    }
+
+    function checkBurnPassesDuringFreeze(
+        BurnEntrypoint entrypoint,
+        uint256 freezeUntil,
+        uint256 time,
+        bool listBurner,
+        bool listZero
+    ) internal {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupFrozenAndCertified(freezeUntil, time);
+        vm.startPrank(sAlice);
+        IAccessControl(address(vault.authorizer())).grantRole(WITHDRAW, sBob);
+        vm.stopPrank();
+        uint256 id = vault.highwaterId();
+        uint256 amount = vault.balanceOf(sBob);
+        uint256 supply = vault.totalSupply();
+
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, frozenUntil, sBob, address(0)));
+        burn(vault, entrypoint, amount, id);
+
+        alwaysAllow(vault, listBurner, sBob, listZero, address(0));
+        assertLe(block.timestamp, vault.ownerFrozenUntil());
+        burn(vault, entrypoint, amount, id);
+        assertEq(vault.balanceOf(sBob), 0);
+        assertEq(vault.totalSupply(), supply - amount);
+        assertEq(vault.receipt().balanceOf(sBob, id), 0);
+    }
+
+    function testShareTransferPassesDuringFreezeWhenSenderIsAlwaysAllowedFrom(uint256 freezeUntil, uint256 time)
+        external
+    {
+        checkShareTransferPassesDuringFreeze(freezeUntil, time, true, false);
+    }
+
+    function testShareTransferPassesDuringFreezeWhenRecipientIsAlwaysAllowedTo(uint256 freezeUntil, uint256 time)
+        external
+    {
+        checkShareTransferPassesDuringFreeze(freezeUntil, time, false, true);
+    }
+
+    function testReceiptTransferPassesDuringFreezeWhenSenderIsAlwaysAllowedFrom(uint256 freezeUntil, uint256 time)
+        external
+    {
+        checkReceiptTransferPassesDuringFreeze(freezeUntil, time, true, false);
+    }
+
+    function testReceiptTransferPassesDuringFreezeWhenRecipientIsAlwaysAllowedTo(uint256 freezeUntil, uint256 time)
+        external
+    {
+        checkReceiptTransferPassesDuringFreeze(freezeUntil, time, false, true);
+    }
+
+    function testWithdrawPassesDuringFreezeWhenBurnerIsAlwaysAllowedFrom(uint256 freezeUntil, uint256 time) external {
+        checkBurnPassesDuringFreeze(BurnEntrypoint.Withdraw, freezeUntil, time, true, false);
+    }
+
+    function testWithdrawPassesDuringFreezeWhenZeroIsAlwaysAllowedTo(uint256 freezeUntil, uint256 time) external {
+        checkBurnPassesDuringFreeze(BurnEntrypoint.Withdraw, freezeUntil, time, false, true);
+    }
+
+    function testRedeemPassesDuringFreezeWhenBurnerIsAlwaysAllowedFrom(uint256 freezeUntil, uint256 time) external {
+        checkBurnPassesDuringFreeze(BurnEntrypoint.Redeem, freezeUntil, time, true, false);
+    }
+
+    function testRedeemPassesDuringFreezeWhenZeroIsAlwaysAllowedTo(uint256 freezeUntil, uint256 time) external {
+        checkBurnPassesDuringFreeze(BurnEntrypoint.Redeem, freezeUntil, time, false, true);
     }
 
     function testTokenWithdrawFrozen(uint256 seed) external {
