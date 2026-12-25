@@ -468,6 +468,52 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         checkBurnPassesDuringFreeze(BurnEntrypoint.Redeem, freezeUntil, time, false, true);
     }
 
+    function receiptMintAuthorization(OffchainAssetReceiptVault vault) internal view returns (bytes memory) {
+        uint256[] memory ids = new uint256[](1);
+        ids[0] = vault.highwaterId();
+        uint256[] memory amounts = new uint256[](1);
+        amounts[0] = vault.balanceOf(sBob);
+        return abi.encodeCall(vault.authorizeReceiptTransfer3, (sAlice, address(0), sBob, ids, amounts));
+    }
+
+    function testReceiptMintAuthorizationRevertsDuringFreezeInEveryListState(uint256 freezeUntil, uint256 time)
+        external
+    {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupDuringFreeze(freezeUntil, time);
+        checkFrozenMintRefusedInEveryListState(
+            vault, address(vault.receipt()), receiptMintAuthorization(vault), frozenUntil
+        );
+    }
+
+    function testReceiptMintAuthorizationRevertsAtFreezeBoundaryInEveryListState(uint256 freezeUntil) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupAtFreezeBoundary(freezeUntil);
+        checkFrozenMintRefusedInEveryListState(
+            vault, address(vault.receipt()), receiptMintAuthorization(vault), frozenUntil
+        );
+    }
+
+    function checkReceiptMintAuthorizationPasses(
+        OffchainAssetReceiptVault vault,
+        bool zeroIsAlwaysAllowedFrom,
+        bool receiverIsAlwaysAllowedTo
+    ) internal {
+        uint256 snapshot = vm.snapshotState();
+        alwaysAllow(vault, zeroIsAlwaysAllowedFrom, address(0), receiverIsAlwaysAllowedTo, sBob);
+        bytes memory authorization = receiptMintAuthorization(vault);
+        vm.prank(address(vault.receipt()));
+        (bool success,) = address(vault).call(authorization);
+        assertTrue(success);
+        assertTrue(vm.revertToState(snapshot));
+    }
+
+    function testReceiptMintAuthorizationPassesAfterFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        OffchainAssetReceiptVault vault = setupAfterFreeze(freezeUntil, time);
+        checkReceiptMintAuthorizationPasses(vault, false, false);
+        checkReceiptMintAuthorizationPasses(vault, true, false);
+        checkReceiptMintAuthorizationPasses(vault, false, true);
+        checkReceiptMintAuthorizationPasses(vault, true, true);
+    }
+
     function testTokenWithdrawFrozen(uint256 seed) external {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
         vm.startPrank(sAlice);
