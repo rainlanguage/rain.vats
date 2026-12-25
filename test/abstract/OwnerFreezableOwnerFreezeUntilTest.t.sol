@@ -23,6 +23,7 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
     }
 
     function checkOwnerFreezeAlwaysAllowFrom(address from, uint256 protectUntil, uint256 expectedProtect) internal {
+        vm.assume(from != address(0));
         vm.prank(sAlice);
         vm.expectEmit(true, true, true, true);
         emit IOwnerFreezableV1.OwnerFreezeAlwaysAllowedFrom(sAlice, from, protectUntil, expectedProtect);
@@ -47,6 +48,7 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
     }
 
     function checkOwnerFreezeAlwaysAllowTo(address to, uint256 protectUntil, uint256 expectedProtect) internal {
+        vm.assume(to != address(0));
         vm.prank(sAlice);
         vm.expectEmit(true, true, true, true);
         emit IOwnerFreezableV1.OwnerFreezeAlwaysAllowedTo(sAlice, to, protectUntil, expectedProtect);
@@ -139,6 +141,13 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFreezeAlwaysAllowedFromZero.selector, from));
         vm.prank(sAlice);
         sOwnerFreezable.ownerFreezeAlwaysAllowFrom(from, 0);
+    }
+
+    function testOwnerFreezableAlwaysAllowFromZeroAddressReverts(uint256 protectUntil) external {
+        vm.assume(protectUntil != 0);
+        vm.prank(sAlice);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFreezeAlwaysAllowedFromZeroAddress.selector));
+        sOwnerFreezable.ownerFreezeAlwaysAllowFrom(address(0), protectUntil);
     }
 
     /// Calling ownerFreezeAlwaysAllowFrom twice with increasing times always uses newer times.
@@ -247,6 +256,13 @@ abstract contract OwnerFreezableOwnerFreezeUntilTest is OffchainAssetReceiptVaul
         vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFreezeAlwaysAllowedToZero.selector, to));
         vm.prank(sAlice);
         sOwnerFreezable.ownerFreezeAlwaysAllowTo(to, 0);
+    }
+
+    function testOwnerFreezableAlwaysAllowToZeroAddressReverts(uint256 protectUntil) external {
+        vm.assume(protectUntil != 0);
+        vm.prank(sAlice);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFreezeAlwaysAllowedToZeroAddress.selector));
+        sOwnerFreezable.ownerFreezeAlwaysAllowTo(address(0), protectUntil);
     }
 
     /// Calling ownerFreezeAlwaysAllowTo twice with increasing times always uses newer times.

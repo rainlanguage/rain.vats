@@ -23,33 +23,36 @@ contract OwnerFreezableOwnerFreezeCheckTransactionTest is Test {
     ) internal {
         vm.assume(protectUntil != 0);
         iOwnerFreezable.ownerFreezeUntil(freezeUntil);
-        if (fromListed) {
+        if (fromListed && from != address(0)) {
             iOwnerFreezable.ownerFreezeAlwaysAllowFrom(from, protectUntil);
         }
-        if (toListed) {
+        if (toListed && to != address(0)) {
             iOwnerFreezable.ownerFreezeAlwaysAllowTo(to, protectUntil);
         }
     }
 
-    function testMintAtFreezeBoundaryRevertsWhateverIsListed(
-        address to,
-        bool zeroListed,
-        bool toListed,
+    function testSupplyChangeAtFreezeBoundaryRevertsWhateverIsListed(
+        address party,
+        bool burn,
+        bool listed,
         uint256 protectUntil,
         uint256 freezeUntil
     ) external {
+        address from = burn ? party : address(0);
+        address to = burn ? address(0) : party;
         freezeUntil = bound(freezeUntil, block.timestamp, type(uint256).max);
-        freezeAndList(freezeUntil, address(0), zeroListed, to, toListed, protectUntil);
+        freezeAndList(freezeUntil, from, listed, to, listed, protectUntil);
         vm.warp(freezeUntil);
 
-        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), to));
-        iOwnerFreezable.exposedOwnerFreezeCheckTransaction(address(0), to);
+        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, from, to));
+        iOwnerFreezable.exposedOwnerFreezeCheckTransaction(from, to);
     }
 
-    function testRevertsOnlyWhenFrozenAndMintOrNeitherPartyListed(
+    function testRevertsOnlyWhenFrozenAndSupplyChangesOrNeitherPartyListed(
         address from,
         address to,
         bool mint,
+        bool burn,
         bool fromListed,
         bool toListed,
         uint256 protectUntil,
@@ -59,11 +62,14 @@ contract OwnerFreezableOwnerFreezeCheckTransactionTest is Test {
         if (mint) {
             from = address(0);
         }
+        if (burn) {
+            to = address(0);
+        }
         freezeAndList(freezeUntil, from, fromListed, to, toListed, protectUntil);
         time = bound(time, block.timestamp, type(uint256).max);
         vm.warp(time);
 
-        if (time <= freezeUntil && (from == address(0) || !(fromListed || toListed))) {
+        if (time <= freezeUntil && (from == address(0) || to == address(0) || !(fromListed || toListed))) {
             vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, from, to));
         }
         iOwnerFreezable.exposedOwnerFreezeCheckTransaction(from, to);
