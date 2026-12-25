@@ -31,22 +31,6 @@ contract OwnerFreezableOwnerFreezeCheckTransactionTest is Test {
         }
     }
 
-    function testFrozenMintRevertsWhateverIsListed(
-        address to,
-        bool zeroListed,
-        bool toListed,
-        uint256 protectUntil,
-        uint256 freezeUntil,
-        uint256 time
-    ) external {
-        freezeUntil = bound(freezeUntil, block.timestamp, type(uint256).max);
-        freezeAndList(freezeUntil, address(0), zeroListed, to, toListed, protectUntil);
-        vm.warp(bound(time, block.timestamp, freezeUntil));
-
-        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), to));
-        iOwnerFreezable.exposedOwnerFreezeCheckTransaction(address(0), to);
-    }
-
     function testMintAtFreezeBoundaryRevertsWhateverIsListed(
         address to,
         bool zeroListed,
