@@ -157,6 +157,11 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
             revert OwnerFreezeAlwaysAllowedFromZero(from);
         }
 
+        // The entry would do nothing: a frozen mint reverts whatever is listed.
+        if (from == address(0)) {
+            revert OwnerFreezeAlwaysAllowedFromZeroAddress();
+        }
+
         OwnerFreezableV17201Storage storage s = getStorageOwnerFreezable();
 
         // Adding a `from` is additive so we can only increase the protected
@@ -200,6 +205,11 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
         // explicitly to remove a `to` address.
         if (protectUntil == 0) {
             revert IOwnerFreezableV1.OwnerFreezeAlwaysAllowedToZero(to);
+        }
+
+        // The entry would do nothing: a frozen burn reverts whatever is listed.
+        if (to == address(0)) {
+            revert IOwnerFreezableV1.OwnerFreezeAlwaysAllowedToZeroAddress();
         }
 
         OwnerFreezableV17201Storage storage s = getStorageOwnerFreezable();

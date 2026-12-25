@@ -19,10 +19,20 @@ interface IOwnerFreezableV1 is IERC5313 {
     /// @param from The address that is always allowed to send.
     error OwnerFreezeAlwaysAllowedFromZero(address from);
 
+    /// Thrown when the owner attempts to add the zero address as a `from` to
+    /// the always allowed list. A transfer from the zero address is a mint,
+    /// which reverts while frozen whatever the lists hold.
+    error OwnerFreezeAlwaysAllowedFromZeroAddress();
+
     /// Thrown when the owner attempts to add a `to` address to the always allowed
     /// list with a zero protected time.
     /// @param to The address that is always allowed to receive.
     error OwnerFreezeAlwaysAllowedToZero(address to);
+
+    /// Thrown when the owner attempts to add the zero address as a `to` to the
+    /// always allowed list. A transfer to the zero address is a burn, which
+    /// reverts while frozen whatever the lists hold.
+    error OwnerFreezeAlwaysAllowedToZeroAddress();
 
     /// Thrown when the owner attempts to remove a `to` address from the always
     /// allowed list while it is still protected.
@@ -91,7 +101,7 @@ interface IOwnerFreezableV1 is IERC5313 {
     /// owner cannot remove this address from the always allowed list until
     /// the current time is greater than the protected time. The owner can
     /// extend the protected time by calling this function again with a later
-    /// timestamp.
+    /// timestamp. The zero address cannot be added.
     /// @param from The address that is always allowed to send.
     /// @param protectUntil The timestamp until the `from` address is unable to
     /// be removed from the always allowed list.
@@ -116,7 +126,7 @@ interface IOwnerFreezableV1 is IERC5313 {
     /// owner cannot remove this address from the always allowed list until
     /// the current time is greater than the protected time. The owner can
     /// extend the protected time by calling this function again with a later
-    /// timestamp.
+    /// timestamp. The zero address cannot be added.
     /// @param to The address that is always allowed to receive.
     /// @param protectUntil The timestamp until the `to` address is unable to
     /// be removed from the always allowed list.
