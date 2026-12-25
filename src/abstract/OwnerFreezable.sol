@@ -231,8 +231,9 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
         emit OwnerFreezeAlwaysAllowedTo(owner(), to, 0, 0);
     }
 
-    /// Check if the contract is frozen. If it is, revert if the `from` or
-    /// `to` addresses are not in their respective always allowed lists.
+    /// Check if the contract is frozen. If it is, revert a mint whatever the
+    /// always allowed lists hold, and revert any other transfer unless the
+    /// `from` or the `to` address is in its always allowed list.
     /// @param from The address that tokens are being sent from.
     /// @param to The address that tokens are being sent to.
     function ownerFreezeCheckTransaction(address from, address to) internal view {
@@ -240,7 +241,8 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
 
         // We either simply revert or no-op for this check.
         // Revert if the contract is frozen and neither the `from` nor `to` are
-        // in their respective always allowed lists.
+        // in their respective always allowed lists. A mint reverts on a freeze
+        // alone: a list entry lets existing tokens move, never new supply.
         // Inclusive boundary: the freeze is active through and including
         // `ownerFrozenUntil`. Matches the convention used by
         // `OffchainAssetReceiptVault.certifiedUntil`.
@@ -251,7 +253,10 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
         // nothing to extract by doing so: frozen or not, every account can
         // only ever move what it already holds.
         // forge-lint: disable-next-line(block-timestamp)
-        if (block.timestamp <= s.ownerFrozenUntil && s.alwaysAllowedFroms[from] == 0 && s.alwaysAllowedTos[to] == 0) {
+        if (
+            block.timestamp <= s.ownerFrozenUntil
+                && (from == address(0) || (s.alwaysAllowedFroms[from] == 0 && s.alwaysAllowedTos[to] == 0))
+        ) {
             revert IOwnerFreezableV1.OwnerFrozen(s.ownerFrozenUntil, from, to);
         }
     }
