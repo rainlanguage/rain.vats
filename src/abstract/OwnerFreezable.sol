@@ -253,10 +253,8 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
         // nothing to extract by doing so: frozen or not, every account can
         // only ever move what it already holds.
         // forge-lint: disable-next-line(block-timestamp)
-        if (
-            block.timestamp <= s.ownerFrozenUntil
-                && (from == address(0) || (s.alwaysAllowedFroms[from] == 0 && s.alwaysAllowedTos[to] == 0))
-        ) {
+        bool frozen = block.timestamp <= s.ownerFrozenUntil;
+        if (frozen && (from == address(0) || (s.alwaysAllowedFroms[from] == 0 && s.alwaysAllowedTos[to] == 0))) {
             revert IOwnerFreezableV1.OwnerFrozen(s.ownerFrozenUntil, from, to);
         }
     }
