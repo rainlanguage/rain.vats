@@ -72,8 +72,8 @@ interface IOwnerFreezableV1 is IERC5313 {
 
     /// The owner can freeze the contract until a given timestamp. The owner
     /// cannot reverse this freeze, although they can extend it by calling this
-    /// function again with a later timestamp. While frozen, a mint reverts
-    /// whatever the always allowed lists hold.
+    /// function again with a later timestamp. While frozen, a mint or a burn
+    /// reverts whatever the always allowed lists hold.
     /// @param freezeUntil The timestamp until when the contract is frozen.
     function ownerFreezeUntil(uint256 freezeUntil) external;
 

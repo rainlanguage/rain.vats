@@ -231,9 +231,9 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
         emit OwnerFreezeAlwaysAllowedTo(owner(), to, 0, 0);
     }
 
-    /// Check if the contract is frozen. If it is, revert a mint whatever the
-    /// always allowed lists hold, and revert any other transfer unless the
-    /// `from` or the `to` address is in its always allowed list.
+    /// Check if the contract is frozen. If it is, revert a mint or a burn
+    /// whatever the always allowed lists hold, and revert any other transfer
+    /// unless the `from` or the `to` address is in its always allowed list.
     /// @param from The address that tokens are being sent from.
     /// @param to The address that tokens are being sent to.
     function ownerFreezeCheckTransaction(address from, address to) internal view {
@@ -241,8 +241,9 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
 
         // We either simply revert or no-op for this check.
         // Revert if the contract is frozen and neither the `from` nor `to` are
-        // in their respective always allowed lists. A mint reverts on a freeze
-        // alone: a list entry lets existing tokens move, never new supply.
+        // in their respective always allowed lists. A mint or a burn reverts
+        // on a freeze alone: a list entry lets existing tokens move, never
+        // changes supply.
         // Inclusive boundary: the freeze is active through and including
         // `ownerFrozenUntil`. Matches the convention used by
         // `OffchainAssetReceiptVault.certifiedUntil`.
@@ -254,7 +255,8 @@ abstract contract OwnerFreezable is IOwnerFreezableV1, OwnableUpgradeable {
         // only ever move what it already holds.
         // forge-lint: disable-next-line(block-timestamp)
         bool frozen = block.timestamp <= s.ownerFrozenUntil;
-        if (frozen && (from == address(0) || (s.alwaysAllowedFroms[from] == 0 && s.alwaysAllowedTos[to] == 0))) {
+        bool changesSupply = from == address(0) || to == address(0);
+        if (frozen && (changesSupply || (s.alwaysAllowedFroms[from] == 0 && s.alwaysAllowedTos[to] == 0))) {
             revert IOwnerFreezableV1.OwnerFrozen(s.ownerFrozenUntil, from, to);
         }
     }
