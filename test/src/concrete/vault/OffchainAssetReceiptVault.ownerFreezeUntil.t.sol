@@ -19,6 +19,14 @@ import {
 import {IAccessControl} from "@openzeppelin-contracts-5.7.0/access/IAccessControl.sol";
 
 contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFreezeUntilTest {
+    uint256 internal constant CERTIFIED_UNTIL = type(uint128).max;
+
+    enum MintEntrypoint {
+        Deposit,
+        Mint,
+        Redeposit
+    }
+
     constructor() {
         sAlice = address(123456);
         sBob = address(949330);
@@ -36,7 +44,7 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         // `frozenUntil + 1`, which would also expire a certification set
         // to `block.timestamp + 1`. Set certification far enough out that
         // it stays valid across every warp the tests perform.
-        vault.certify(type(uint128).max, false, "");
+        vault.certify(CERTIFIED_UNTIL, false, "");
 
         IAccessControl(address(vault.authorizer())).grantRole(DEPOSIT, sAlice);
         vault.deposit(1e18, sBob, 0, "");
@@ -163,61 +171,173 @@ contract OffchainAssetReceiptVaultOwnerFreezeUntilTest is OwnerFreezableOwnerFre
         vm.stopPrank();
     }
 
-    function testTokenDepositFrozen(uint256 seed) external {
-        OffchainAssetReceiptVault vault = setupTokenTransferTest();
-        uint256 freezeUntil = block.timestamp + 1;
-        vm.prank(sAlice);
-        vault.ownerFreezeUntil(freezeUntil);
-
-        // Alice cannot deposit while frozen.
-        vm.prank(sAlice);
-        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
-        vault.deposit(1e18, sBob, 0, "");
-
-        // But if there's a reason to allow it, she can.
-        giveReasonToTransfer(seed, address(0), sBob);
-        vm.prank(sAlice);
-        vault.deposit(1e18, sBob, 0, "");
+    function alwaysAllow(OffchainAssetReceiptVault vault, bool listFrom, address from, bool listTo, address to)
+        internal
+    {
+        vm.startPrank(sAlice);
+        if (listFrom) {
+            vault.ownerFreezeAlwaysAllowFrom(from, block.timestamp);
+        }
+        if (listTo) {
+            vault.ownerFreezeAlwaysAllowTo(to, block.timestamp);
+        }
+        vm.stopPrank();
+        assertEq(vault.ownerFreezeAlwaysAllowedFrom(from), listFrom ? block.timestamp : 0);
+        assertEq(vault.ownerFreezeAlwaysAllowedTo(to), listTo ? block.timestamp : 0);
     }
 
-    function testTokenMintFrozen(uint256 seed) external {
-        OffchainAssetReceiptVault vault = setupTokenTransferTest();
-        uint256 freezeUntil = block.timestamp + 1;
+    function freezeThenWarp(OffchainAssetReceiptVault vault, uint256 freezeUntil, uint256 time) internal {
         vm.prank(sAlice);
         vault.ownerFreezeUntil(freezeUntil);
-
-        // Alice cannot mint while frozen.
-        vm.prank(sAlice);
-        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob));
-        vault.mint(1e18, sBob, 0, "");
-
-        // But if there's a reason to allow it, she can.
-        giveReasonToTransfer(seed, address(0), sBob);
-        vm.prank(sAlice);
-        vault.mint(1e18, sBob, 0, "");
+        assertEq(vault.ownerFrozenUntil(), freezeUntil);
+        vm.warp(time);
     }
 
-    function testTokenRedepositFrozen(uint256 seed) external {
+    function setupDuringFreeze(uint256 freezeUntil, uint256 time)
+        internal
+        returns (OffchainAssetReceiptVault, uint256)
+    {
         OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        freezeUntil = bound(freezeUntil, block.timestamp + 1, type(uint256).max);
+        freezeThenWarp(vault, freezeUntil, bound(time, block.timestamp, freezeUntil - 1));
+        return (vault, freezeUntil);
+    }
 
-        // Alice deposits some token.
-        vm.prank(sAlice);
-        vault.deposit(1e18, sAlice, 0, "");
+    function setupAtFreezeBoundary(uint256 freezeUntil) internal returns (OffchainAssetReceiptVault, uint256) {
+        OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        freezeUntil = bound(freezeUntil, block.timestamp, type(uint256).max);
+        freezeThenWarp(vault, freezeUntil, freezeUntil);
+        return (vault, freezeUntil);
+    }
 
-        // Vault gets frozen.
-        vm.prank(sAlice);
-        uint256 freezeUntil = block.timestamp + 1;
-        vault.ownerFreezeUntil(freezeUntil);
+    function setupAfterFreeze(uint256 freezeUntil, uint256 time) internal returns (OffchainAssetReceiptVault) {
+        OffchainAssetReceiptVault vault = setupTokenTransferTest();
+        freezeUntil = bound(freezeUntil, block.timestamp, CERTIFIED_UNTIL - 1);
+        freezeThenWarp(vault, freezeUntil, bound(time, freezeUntil + 1, CERTIFIED_UNTIL));
+        return vault;
+    }
 
-        // Alice cannot redeposit.
-        vm.prank(sAlice);
-        vm.expectRevert(abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sAlice));
-        vault.redeposit(1e18, sAlice, 1, "");
+    function mintCalldata(OffchainAssetReceiptVault vault, MintEntrypoint entrypoint, uint256 amount)
+        internal
+        view
+        returns (bytes memory)
+    {
+        if (entrypoint == MintEntrypoint.Deposit) {
+            return abi.encodeCall(vault.deposit, (amount, sBob, 0, ""));
+        }
+        if (entrypoint == MintEntrypoint.Mint) {
+            return abi.encodeCall(vault.mint, (amount, sBob, 0, ""));
+        }
+        return abi.encodeCall(vault.redeposit, (amount, sBob, vault.highwaterId(), ""));
+    }
 
-        // Unless there's a reason for redepositing.
-        giveReasonToTransfer(seed, address(0), sAlice);
+    function checkFrozenMintRefused(
+        OffchainAssetReceiptVault vault,
+        address caller,
+        bytes memory mint,
+        uint256 freezeUntil,
+        bool zeroIsAlwaysAllowedFrom,
+        bool receiverIsAlwaysAllowedTo
+    ) internal {
+        uint256 snapshot = vm.snapshotState();
+        alwaysAllow(vault, zeroIsAlwaysAllowedFrom, address(0), receiverIsAlwaysAllowedTo, sBob);
+        vm.prank(caller);
+        (bool success, bytes memory returned) = address(vault).call(mint);
+        assertFalse(success);
+        assertEq(
+            returned, abi.encodeWithSelector(IOwnerFreezableV1.OwnerFrozen.selector, freezeUntil, address(0), sBob)
+        );
+        assertTrue(vm.revertToState(snapshot));
+    }
+
+    function checkFrozenMintRefusedInEveryListState(
+        OffchainAssetReceiptVault vault,
+        address caller,
+        bytes memory mint,
+        uint256 freezeUntil
+    ) internal {
+        checkFrozenMintRefused(vault, caller, mint, freezeUntil, false, false);
+        checkFrozenMintRefused(vault, caller, mint, freezeUntil, true, false);
+        checkFrozenMintRefused(vault, caller, mint, freezeUntil, false, true);
+        checkFrozenMintRefused(vault, caller, mint, freezeUntil, true, true);
+    }
+
+    function checkMintRefusedInEveryListState(
+        OffchainAssetReceiptVault vault,
+        MintEntrypoint entrypoint,
+        uint256 freezeUntil
+    ) internal {
+        checkFrozenMintRefusedInEveryListState(
+            vault, sAlice, mintCalldata(vault, entrypoint, vault.balanceOf(sBob)), freezeUntil
+        );
+    }
+
+    function checkMintPasses(
+        OffchainAssetReceiptVault vault,
+        MintEntrypoint entrypoint,
+        bool zeroIsAlwaysAllowedFrom,
+        bool receiverIsAlwaysAllowedTo
+    ) internal {
+        uint256 snapshot = vm.snapshotState();
+        alwaysAllow(vault, zeroIsAlwaysAllowedFrom, address(0), receiverIsAlwaysAllowedTo, sBob);
+        uint256 amount = vault.balanceOf(sBob);
+        uint256 supply = vault.totalSupply();
+        bytes memory mint = mintCalldata(vault, entrypoint, amount);
         vm.prank(sAlice);
-        vault.redeposit(1e18, sAlice, 1, "");
+        (bool success,) = address(vault).call(mint);
+        assertTrue(success);
+        assertEq(vault.balanceOf(sBob), amount + amount);
+        assertEq(vault.totalSupply(), supply + amount);
+        assertTrue(vm.revertToState(snapshot));
+    }
+
+    function checkMintPassesInEveryListState(OffchainAssetReceiptVault vault, MintEntrypoint entrypoint) internal {
+        checkMintPasses(vault, entrypoint, false, false);
+        checkMintPasses(vault, entrypoint, true, false);
+        checkMintPasses(vault, entrypoint, false, true);
+        checkMintPasses(vault, entrypoint, true, true);
+    }
+
+    function testDepositRevertsDuringFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupDuringFreeze(freezeUntil, time);
+        checkMintRefusedInEveryListState(vault, MintEntrypoint.Deposit, frozenUntil);
+    }
+
+    function testMintRevertsDuringFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupDuringFreeze(freezeUntil, time);
+        checkMintRefusedInEveryListState(vault, MintEntrypoint.Mint, frozenUntil);
+    }
+
+    function testRedepositRevertsDuringFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupDuringFreeze(freezeUntil, time);
+        checkMintRefusedInEveryListState(vault, MintEntrypoint.Redeposit, frozenUntil);
+    }
+
+    function testDepositRevertsAtFreezeBoundaryInEveryListState(uint256 freezeUntil) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupAtFreezeBoundary(freezeUntil);
+        checkMintRefusedInEveryListState(vault, MintEntrypoint.Deposit, frozenUntil);
+    }
+
+    function testMintRevertsAtFreezeBoundaryInEveryListState(uint256 freezeUntil) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupAtFreezeBoundary(freezeUntil);
+        checkMintRefusedInEveryListState(vault, MintEntrypoint.Mint, frozenUntil);
+    }
+
+    function testRedepositRevertsAtFreezeBoundaryInEveryListState(uint256 freezeUntil) external {
+        (OffchainAssetReceiptVault vault, uint256 frozenUntil) = setupAtFreezeBoundary(freezeUntil);
+        checkMintRefusedInEveryListState(vault, MintEntrypoint.Redeposit, frozenUntil);
+    }
+
+    function testDepositPassesAfterFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        checkMintPassesInEveryListState(setupAfterFreeze(freezeUntil, time), MintEntrypoint.Deposit);
+    }
+
+    function testMintPassesAfterFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        checkMintPassesInEveryListState(setupAfterFreeze(freezeUntil, time), MintEntrypoint.Mint);
+    }
+
+    function testRedepositPassesAfterFreezeInEveryListState(uint256 freezeUntil, uint256 time) external {
+        checkMintPassesInEveryListState(setupAfterFreeze(freezeUntil, time), MintEntrypoint.Redeposit);
     }
 
     function testTokenWithdrawFrozen(uint256 seed) external {
