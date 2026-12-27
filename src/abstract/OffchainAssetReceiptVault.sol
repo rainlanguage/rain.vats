@@ -16,10 +16,10 @@ import {
     OffchainAssetReceiptVaultConfigV4,
     OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG
 } from "../interface/IOffchainAssetReceiptVaultV2.sol";
-import {ICloneableV2} from "rain-factory-0.2.40/src/interface/ICloneableV2.sol";
-import {ICloneableFactoryV7} from "rain-factory-0.2.40/src/interface/ICloneableFactoryV7.sol";
-import {LibICloneableFactoryV7} from "rain-factory-0.2.40/src/lib/LibICloneableFactoryV7.sol";
-import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.29/src/generated/LibCloneFactoryDeploy.sol";
+import {ICloneableV2} from "rain-factory-0.2.41/src/interface/ICloneableV2.sol";
+import {ICloneableFactoryV7} from "rain-factory-0.2.41/src/interface/ICloneableFactoryV7.sol";
+import {LibICloneableFactoryV7} from "rain-factory-0.2.41/src/lib/LibICloneableFactoryV7.sol";
+import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.30/src/generated/LibCloneFactoryDeploy.sol";
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {Ownable} from "@openzeppelin-contracts-5.7.0/access/Ownable.sol";
 import {IERC1155MetadataURI} from "@openzeppelin-contracts-5.7.0/token/ERC1155/extensions/IERC1155MetadataURI.sol";
