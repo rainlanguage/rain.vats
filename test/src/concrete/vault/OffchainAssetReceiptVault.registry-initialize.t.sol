@@ -7,8 +7,6 @@ import {
     OffchainAssetReceiptVault,
     NonCanonicalConfig,
     UnknownConfigVersion,
-    VaultNotBeaconProxy,
-    ReceiptBeaconOwnerMismatch,
     ZeroReceiptBeacon,
     ReceiptMetadataReverts,
     UnexpectedCloneFactoryCodeHash
@@ -44,7 +42,6 @@ import {FailingInitializeReceipt} from "../../../concrete/FailingInitializeRecei
 import {OwnerlessBeacon} from "../../../concrete/OwnerlessBeacon.sol";
 import {IOffchainAssetReceiptVaultV2} from "../../../../src/interface/IOffchainAssetReceiptVaultV2.sol";
 import {Vm} from "forge-std-1.17.0/src/Vm.sol";
-import {Clones} from "@openzeppelin-contracts-5.7.0/proxy/Clones.sol";
 import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.30/src/generated/LibCloneFactoryDeploy.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.41/src/interface/ICloneableFactoryV7.sol";
 import {
@@ -315,15 +312,6 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
         iFactory.beaconProxyDeterministicOpenSalt(address(iVaultBeacon), data, 0);
     }
 
-    /// A clone of the implementation has no beacon to check the receipt
-    /// beacon's owner against, so it cannot initialize.
-    function testInitializeNotBeaconProxy() external {
-        bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
-        OffchainAssetReceiptVault vault = OffchainAssetReceiptVault(payable(Clones.clone(address(iImplementation))));
-        vm.expectRevert(abi.encodeWithSelector(VaultNotBeaconProxy.selector));
-        vault.initialize(encodeConfig(config()));
-    }
-
     /// An RBAC binding without a receipt beacon reverts.
     function testInitializeZeroReceiptBeacon() external {
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
@@ -346,9 +334,9 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
         );
     }
 
-    /// A receipt beacon owned by anyone but the vault beacon's owner reverts,
-    /// whichever of the two moved.
-    function testInitializeReceiptBeaconOwnerMismatch(address other, bool moveVaultBeacon) external {
+    /// A receipt beacon owned by anyone but the vault beacon's owner
+    /// initializes, whichever of the two moved.
+    function testInitializeBeaconOwnersMayDiffer(address other, bool moveVaultBeacon) external {
         vm.assume(other != address(this) && other != address(0));
         UpgradeableBeacon receiptBeacon =
             new UpgradeableBeacon(address(iReceiptImplementation), moveVaultBeacon ? address(this) : other);
@@ -356,33 +344,37 @@ contract OffchainAssetReceiptVaultRegistryInitializeTest is OffchainAssetReceipt
         bindValue(AUTHORITY, RECEIPT_BEACON_NAME, "address", abi.encode(address(receiptBeacon)));
         UpgradeableBeacon vaultBeacon =
             new UpgradeableBeacon(address(iImplementation), moveVaultBeacon ? other : address(this));
-        (address vaultBeaconOwner, address receiptBeaconOwner) =
-            moveVaultBeacon ? (other, address(this)) : (address(this), other);
-        vm.expectRevert(
-            abi.encodeWithSelector(ReceiptBeaconOwnerMismatch.selector, vaultBeaconOwner, receiptBeaconOwner)
+        OffchainAssetReceiptVault vault = OffchainAssetReceiptVault(
+            payable(iFactory.beaconProxyDeterministicOpenSalt(address(vaultBeacon), encodeConfig(config()), 0))
         );
-        iFactory.beaconProxyDeterministicOpenSalt(address(vaultBeacon), encodeConfig(config()), 0);
+        assertEq(
+            address(uint160(uint256(vm.load(address(vault.receipt()), ERC1967Utils.BEACON_SLOT)))),
+            address(receiptBeacon)
+        );
     }
 
-    /// A vault beacon without `owner` reverts without data.
-    function testInitializeVaultBeaconWithoutOwner() external {
+    /// A vault beacon without `owner` initializes.
+    function testInitializeVaultBeaconNeedsNoOwner() external {
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
         OwnerlessBeacon vaultBeacon = new OwnerlessBeacon(address(iImplementation));
         OffchainAssetReceiptVault vault =
             OffchainAssetReceiptVault(payable(address(new BeaconProxy(address(vaultBeacon), ""))));
-        vm.expectRevert(bytes(""));
         vault.initialize(encodeConfig(config()));
+        assertEq(address(vault.receipt()), receiptOf(address(vault)));
     }
 
-    /// A receipt beacon without `owner` reverts without data.
-    function testInitializeReceiptBeaconWithoutOwner() external {
+    /// A receipt beacon without `owner` initializes.
+    function testInitializeReceiptBeaconNeedsNoOwner() external {
         OwnerlessBeacon receiptBeacon = new OwnerlessBeacon(address(iReceiptImplementation));
         bind(AUTHORITY, RBAC_NAME, OffchainAssetReceiptVaultRbacV1({owner: OWNER, authorizer: newAuthorizer(OWNER)}));
         bindValue(AUTHORITY, RECEIPT_BEACON_NAME, "address", abi.encode(address(receiptBeacon)));
         OffchainAssetReceiptVault vault =
             OffchainAssetReceiptVault(payable(address(new BeaconProxy(address(iVaultBeacon), ""))));
-        vm.expectRevert(bytes(""));
         vault.initialize(encodeConfig(config()));
+        assertEq(
+            address(uint160(uint256(vm.load(address(vault.receipt()), ERC1967Utils.BEACON_SLOT)))),
+            address(receiptBeacon)
+        );
     }
 
     /// The generic `Receipt`, whose `uri` reads the vault's `address(0)`
