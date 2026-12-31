@@ -20,8 +20,6 @@ import {ICloneableV2} from "rain-factory-0.2.41/src/interface/ICloneableV2.sol";
 import {ICloneableFactoryV7} from "rain-factory-0.2.41/src/interface/ICloneableFactoryV7.sol";
 import {LibICloneableFactoryV7} from "rain-factory-0.2.41/src/lib/LibICloneableFactoryV7.sol";
 import {LibCloneFactoryDeploy} from "rain-factory-deploy-0.2.30/src/generated/LibCloneFactoryDeploy.sol";
-import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
-import {Ownable} from "@openzeppelin-contracts-5.7.0/access/Ownable.sol";
 import {IERC1155MetadataURI} from "@openzeppelin-contracts-5.7.0/token/ERC1155/extensions/IERC1155MetadataURI.sol";
 import {LibConfigRegistry} from "rain-deploy-0.1.62/src/lib/LibConfigRegistry.sol";
 import {LibConfigRegistryDeploy} from "rain-deploy-0.1.62/src/generated/LibConfigRegistryDeploy.sol";
@@ -58,17 +56,9 @@ error UnknownConfigVersion(bytes32 version);
 /// Thrown when the `initialize` config's `domainConfig` is empty.
 error EmptyDomainConfig();
 
-/// Thrown when initializing outside a beacon proxy.
-error VaultNotBeaconProxy();
-
 /// Thrown when the pinned clone factory's code is not the pinned code.
 /// @param actual The code hash found at the pinned address.
 error UnexpectedCloneFactoryCodeHash(bytes32 actual);
-
-/// Thrown when the receipt beacon's owner is not the vault beacon's owner.
-/// @param vaultBeaconOwner The owner of the beacon this vault proxies.
-/// @param receiptBeaconOwner The owner of the receipt beacon.
-error ReceiptBeaconOwnerMismatch(address vaultBeaconOwner, address receiptBeaconOwner);
 
 /// Thrown when the new receipt's `uri` reverts.
 /// @param receipt The new receipt.
@@ -377,21 +367,10 @@ abstract contract OffchainAssetReceiptVault is
         }
     }
 
-    /// The receipt beacon is the RBAC binding's `receiptBeacon`. Its owner can
-    /// upgrade every receipt made from it, so it is trusted for the receipt as
-    /// the vault beacon's owner is for the vault, and the two MUST be the same
-    /// principal. Its implementation MUST override
-    /// the asset-symbol metadata, as the generic `Receipt` metadata reverts for
-    /// a vault whose asset is `address(0)` (see `_initialize`). The
-    /// implementation cannot see the vault beacon, so `initialize` checks both:
-    /// the two beacons' `owner` must be equal and the new receipt's `uri` must
-    /// not revert. Neither holds after initialization if either beacon changes
-    /// owner or the receipt beacon is upgraded; nothing on chain prevents that.
-    /// Both beacons MUST expose `Ownable.owner`, or `initialize` reverts
-    /// without data. `owner` is reported by each beacon itself, so the check
-    /// catches a misconfigured pairing, not a beacon built to pass it; the
-    /// vault beacon is part of the vault's address, so only the pinned beacon
-    /// matters.
+    /// The receipt beacon's implementation MUST override the asset-symbol
+    /// metadata, as the generic `Receipt` metadata reverts for a vault whose
+    /// asset is `address(0)` (see `_initialize`), so `initialize` checks that
+    /// the receipt's `uri` does not revert.
     ///
     /// @param data `abi.encode(OFFCHAIN_ASSET_RECEIPT_VAULT_CONFIG_V4_TAG, config)`.
     /// `config.domainConfig` MUST NOT be empty and is passed to
@@ -448,15 +427,6 @@ abstract contract OffchainAssetReceiptVault is
         );
         if (receiptBeacon == address(0)) {
             revert ZeroReceiptBeacon();
-        }
-        address vaultBeacon = ERC1967Utils.getBeacon();
-        if (vaultBeacon == address(0)) {
-            revert VaultNotBeaconProxy();
-        }
-        address vaultBeaconOwner = Ownable(vaultBeacon).owner();
-        address receiptBeaconOwner = Ownable(receiptBeacon).owner();
-        if (vaultBeaconOwner != receiptBeaconOwner) {
-            revert ReceiptBeaconOwnerMismatch(vaultBeaconOwner, receiptBeaconOwner);
         }
 
         IAuthorizeV1 selectedAuthorizer = rbac.authorizer;
